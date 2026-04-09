@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Manrope } from "next/font/google";
+import { AuthProvider } from "@/contexts/AuthContext";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -26,8 +27,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${plusJakartaSans.variable} ${manrope.variable}`}>
-      <body className="min-h-screen flex items-center justify-center p-6 bg-background text-on-surface font-sans antialiased selection:bg-primary-container selection:text-on-primary-container">
-        {children}
+      <body className="min-h-screen bg-background text-on-surface font-sans antialiased selection:bg-primary-container selection:text-on-primary-container">
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );

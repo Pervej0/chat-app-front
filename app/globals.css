@@ -110,3 +110,20 @@ body {
 .shadow-primary\/20 {
   --tw-shadow-color: color-mix(in oklch, var(--primary) 20%, transparent);
 }
+
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #dbdde0;
+  border-radius: 10px;
+}
+
+/* Dashboard specific shadows */
+.editorial-shadow {
+  box-shadow: 0 48px 48px -12px rgba(45, 47, 49, 0.06);
+}

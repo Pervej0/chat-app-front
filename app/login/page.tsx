@@ -1,12 +1,29 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import AuthForm from "@/components/AuthForm";
 import Image from "next/image";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function LoginPage() {
+  const { login, user, isLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && user) {
+      router.push("/dashboard");
+    }
+  }, [user, isLoading, router]);
+
   const handleLogin = async (data: { email: string; password: string }) => {
-    console.log("Login submitted:", data);
-    // Add your login API call here
+    try {
+      await login(data.email, data.password);
+      router.push("/dashboard");
+    } catch (error) {
+      console.error("Login failed:", error);
+      throw error;
+    }
   };
 
   return (

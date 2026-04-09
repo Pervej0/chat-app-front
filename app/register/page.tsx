@@ -1,16 +1,33 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import AuthForm from "@/components/AuthForm";
 import Image from "next/image";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function RegisterPage() {
+  const { register, user, isLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && user) {
+      router.push("/dashboard");
+    }
+  }, [user, isLoading, router]);
+
   const handleRegister = async (data: {
     email: string;
     password: string;
     name: string;
   }) => {
-    console.log("Register submitted:", data);
-    // Add your registration API call here
+    try {
+      await register(data.name, data.email, data.password);
+      router.push("/dashboard");
+    } catch (error) {
+      console.error("Register failed:", error);
+      throw error;
+    }
   };
 
   return (
