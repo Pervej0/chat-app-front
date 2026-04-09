@@ -14,7 +14,8 @@ export interface UserProfile {
 
 interface AuthContextType {
   user: UserProfile | null;
-  token: string | null;
+  accessToken: string | null;
+  refreshToken: string | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
@@ -28,18 +29,34 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const API_BASE_URL = "http://localhost:8080";
 
+// Helper function for authenticated API requests
+async function authFetch(
+  url: string,
+  options: RequestInit = {},
+  accessToken: string | null
+) {
+  const headers = {
+    ...options.headers,
+    Authorization: `Bearer ${accessToken}`,
+  };
+
+  const response = await fetch(url, { ...options, headers });
+  return response;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [refreshToken, setRefreshToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
-  const fetchProfile = async (authToken: string) => {
-    const response = await fetch(`${API_BASE_URL}/api/v1/users/profile`, {
-      headers: {
-        Authorization: `Bearer ${authToken}`,
-      },
-    });
+  const fetchProfile = async (token: string) => {
+    const response = await authFetch(
+      `${API_BASE_URL}/api/v1/users/profile`,
+      { method: "GET" },
+      token
+    );
 
     if (response.ok) {
       const data = await response.json();
@@ -50,16 +67,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const initAuth = async () => {
-      const storedToken = localStorage.getItem("token");
-      if (storedToken) {
-        setToken(storedToken);
-        const profileData = await fetchProfile(storedToken);
+      const storedAccessToken = localStorage.getItem("accessToken");
+      const storedRefreshToken = localStorage.getItem("refreshToken");
+
+      if (storedAccessToken) {
+        setAccessToken(storedAccessToken);
+        setRefreshToken(storedRefreshToken);
+
+        const profileData = await fetchProfile(storedAccessToken);
         if (profileData) {
           setUser(profileData);
         } else {
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
-          setToken(null);
+          // Token might be expired, try refresh
+          if (storedRefreshToken) {
+            const refreshResponse = await fetch(
+              `${API_BASE_URL}/api/v1/auth/refresh`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ refreshToken: storedRefreshToken }),
+              }
+            );
+
+            if (refreshResponse.ok) {
+              const data = await refreshResponse.json();
+              const newAccessToken = data.accessToken || data.token;
+              setAccessToken(newAccessToken);
+              localStorage.setItem("accessToken", newAccessToken || "");
+
+              const profileData = await fetchProfile(newAccessToken);
+              if (profileData) {
+                setUser(profileData);
+              }
+            } else {
+              localStorage.removeItem("accessToken");
+              localStorage.removeItem("refreshToken");
+              localStorage.removeItem("user");
+              setAccessToken(null);
+              setRefreshToken(null);
+            }
+          } else {
+            localStorage.removeItem("accessToken");
+            localStorage.removeItem("refreshToken");
+            localStorage.removeItem("user");
+            setAccessToken(null);
+            setRefreshToken(null);
+          }
         }
       }
       setIsLoading(false);
@@ -81,13 +134,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const data = await response.json();
-    const authToken = data.token || data.access_token;
+    const token = data.accessToken || data.token;
+    const refresh = data.refreshToken;
 
-    setToken(authToken);
-    localStorage.setItem("token", authToken || "");
+    setAccessToken(token);
+    setRefreshToken(refresh);
+    localStorage.setItem("accessToken", token || "");
+    if (refresh) {
+      localStorage.setItem("refreshToken", refresh);
+    }
 
     // Fetch full profile after login
-    const profileData = await fetchProfile(authToken);
+    const profileData = await fetchProfile(token);
     if (profileData) {
       setUser(profileData);
       localStorage.setItem("user", JSON.stringify(profileData));
@@ -107,13 +165,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const data = await response.json();
-    const authToken = data.token || data.access_token;
+    const token = data.accessToken || data.token;
+    const refresh = data.refreshToken;
 
-    setToken(authToken);
-    localStorage.setItem("token", authToken || "");
+    setAccessToken(token);
+    setRefreshToken(refresh);
+    localStorage.setItem("accessToken", token || "");
+    if (refresh) {
+      localStorage.setItem("refreshToken", refresh);
+    }
 
     // Fetch full profile after registration
-    const profileData = await fetchProfile(authToken);
+    const profileData = await fetchProfile(token);
     if (profileData) {
       setUser(profileData);
       localStorage.setItem("user", JSON.stringify(profileData));
@@ -121,16 +184,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const updateProfile = async (data: Partial<UserProfile>) => {
-    if (!token) throw new Error("Not authenticated");
+    if (!accessToken) throw new Error("Not authenticated");
 
-    const response = await fetch(`${API_BASE_URL}/api/v1/users/profile`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
+    const response = await authFetch(
+      `${API_BASE_URL}/api/v1/users/profile`,
+      {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
       },
-      body: JSON.stringify(data),
-    });
+      accessToken
+    );
 
     if (!response.ok) {
       const error = await response.json();
@@ -143,14 +207,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteProfile = async () => {
-    if (!token) throw new Error("Not authenticated");
+    if (!accessToken) throw new Error("Not authenticated");
 
-    const response = await fetch(`${API_BASE_URL}/api/v1/users/profile`, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+    const response = await authFetch(
+      `${API_BASE_URL}/api/v1/users/profile`,
+      { method: "DELETE" },
+      accessToken
+    );
 
     if (!response.ok) {
       const error = await response.json();
@@ -161,9 +224,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const refreshProfile = async () => {
-    if (!token) return;
+    if (!accessToken) return;
 
-    const profileData = await fetchProfile(token);
+    const profileData = await fetchProfile(accessToken);
     if (profileData) {
       setUser(profileData);
       localStorage.setItem("user", JSON.stringify(profileData));
@@ -172,8 +235,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = () => {
     setUser(null);
-    setToken(null);
-    localStorage.removeItem("token");
+    setAccessToken(null);
+    setRefreshToken(null);
+    localStorage.removeItem("accessToken");
+    localStorage.removeItem("refreshToken");
     localStorage.removeItem("user");
     router.push("/login");
   };
@@ -182,7 +247,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        token,
+        accessToken,
+        refreshToken,
         isLoading,
         login,
         register,
