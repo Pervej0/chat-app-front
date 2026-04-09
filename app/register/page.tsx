@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { toast } from "sonner";
 import AuthForm from "@/components/AuthForm";
 import Image from "next/image";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,9 +24,10 @@ export default function RegisterPage() {
   }) => {
     try {
       await register(data.name, data.email, data.password);
+      toast.success("Account created successfully!");
       router.push("/dashboard");
     } catch (error) {
-      console.error("Register failed:", error);
+      toast.error("Registration failed. Please try again.");
       throw error;
     }
   };
@@ -52,7 +54,7 @@ export default function RegisterPage() {
           <div className="relative z-10 p-16 flex flex-col justify-between h-full text-on-primary-fixed">
             <div>
               <h1 className="brand-text text-5xl mb-6 text-primary tracking-tighter">
-                Kinetic
+                KitKat
               </h1>
               <p className="text-3xl font-bold leading-tight max-w-md">
                 Messaging at the speed of{" "}

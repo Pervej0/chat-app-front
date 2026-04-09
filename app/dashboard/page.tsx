@@ -4,6 +4,32 @@ import Image from "next/image";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import {
+  Search,
+  Bell,
+  Settings,
+  PlusCircle,
+  MessageCircle,
+  MessageSquare,
+  Users,
+  Radio,
+  Star,
+  HelpCircle,
+  LogOut,
+  Phone,
+  Video,
+  MoreVertical,
+  Smile,
+  Send,
+  Paperclip,
+  User,
+  BellOff,
+  Ban,
+  Link2,
+  FileText,
+  Circle,
+} from "lucide-react";
 
 interface Conversation {
   id: string;
@@ -31,8 +57,10 @@ const mockConversations: Conversation[] = [
   {
     id: "1",
     name: "Sarah Jenkins",
-    avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuCBtnHy8GQdIT6zVQdJsS5WqQuPJ89FhEeUzbiEveJno23DLRKvv50Pafp4wAGA9Pyg8DV_jP-sjlhy_nQRG6xWOvDlquZ9oKn5WF4XzOIM7RLxhgjlbrgOVtBUrs6eF4eh6cNhM7XY8kmlFXhBt_8V8iSJCTaqiJQ0IyRIHaerlCrflg3No214zaedV433lh31h1fpgeOCAaNleFljomHoE_1Q-JDnORX_A7Rc13xJPDQFX8sI1yqHFXXgHbwezt_Ca3temWvZB14u",
-    lastMessage: "The final editorial layout is ready for review. Let me know what you think!",
+    avatar:
+      "https://lh3.googleusercontent.com/aida-public/AB6AXuCBtnHy8GQdIT6zVQdJsS5WqQuPJ89FhEeUzbiEveJno23DLRKvv50Pafp4wAGA9Pyg8DV_jP-sjlhy_nQRG6xWOvDlquZ9oKn5WF4XzOIM7RLxhgjlbrgOVtBUrs6eF4eh6cNhM7XY8kmlFXhBt_8V8iSJCTaqiJQ0IyRIHaerlCrflg3No214zaedV433lh31h1fpgeOCAaNleFljomHoE_1Q-JDnORX_A7Rc13xJPDQFX8sI1yqHFXXgHbwezt_Ca3temWvZB14u",
+    lastMessage:
+      "The final editorial layout is ready for review. Let me know what you think!",
     time: "12:45 PM",
     isOnline: true,
     unread: true,
@@ -40,8 +68,10 @@ const mockConversations: Conversation[] = [
   {
     id: "2",
     name: "David Chen",
-    avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuCNfbYGBR21PtC45LMJ7E3_hiBA_bUn3ach-sq-0N98cMaG50ApNSDNfe7r6YHLcJf1MSMdslUIVlNiqMnS3bCMW3eH0PmrqCd_Bod3DNMiXXxzN6unZMzFUKl3WNfGAJ0nGITdkv0yvi5uXOJcnPV-ccmRKi_hW7dadx33q4lepLmF8xf_r1kdCeJy78lhVOejAtakwerHF-lsMk-3Rwnatx52wJak1AjMH2h6y81BcT98juEiff2nyftgm7DS_n8b49ljMj0LeDQs",
-    lastMessage: "Did you see the new streetwear campaign from last night?",
+    avatar:
+      "https://lh3.googleusercontent.com/aida-public/AB6AXuCNfbYGBR21PtC45LMJ7E3_hiBA_bUn3ach-sq-0N98cMaG50ApNSDNfe7r6YHLcJf1MSMdslUIVlNiqMnS3bCMW3eH0PmrqCd_Bod3DNMiXXxzN6unZMzFUKl3WNfGAJ0nGITdkv0yvi5uXOJcnPV-ccmRKi_hW7dadx33q4lepLmF8xf_r1kdCeJy78lhVOejAtakwerHF-lsMk-3Rwnatx52wJak1AjMH2h6y81BcT98juEiff2nyftgm7DS_n8b49ljMj0LeDQs",
+    lastMessage:
+      "Did you see the new streetwear campaign from last night?",
     time: "9:30 AM",
   },
   {
@@ -56,7 +86,8 @@ const mockConversations: Conversation[] = [
   {
     id: "4",
     name: "Elena Rossi",
-    avatar: "https://lh3.googleusercontent.com/aida-public/AB6AXuB2EwKMpi-2pulh-pM_biys1CCiawZGp49pe-H3FIWsZaUWn1RYMVYGLUJIaVEIEXK-REzECqMKrQsJfx0Dc812ZSEV8JIyLbFjr3aFot-TstwcDrHDQEwNEAtzz5WuCulC1VvlV6pGYH8jP7Kg40FNkDosQx09S37TF_eebmZaznEy69FXw7WSwO4RGhqygwOUzsCrTVOrEpFinW4TsB_1T_euHGA8vJKKJQJWzWmw-XcpFIa3mz_2MYq8BhZcIVY7x7P1hEkrFRjD",
+    avatar:
+      "https://lh3.googleusercontent.com/aida-public/AB6AXuB2EwKMpi-2pulh-pM_biys1CCiawZGp49pe-H3FIWsZaUWn1RYMVYGLUJIaVEIEXK-REzECqMKrQsJfx0Dc812ZSEV8JIyLbFjr3aFot-TstwcDrHDQEwNEAtzz5WuCulC1VvlV6pGYH8jP7Kg40FNkDosQx09S37TF_eebmZaznEy69FXw7WSwO4RGhqygwOUzsCrTVOrEpFinW4TsB_1T_euHGA8vJKKJQJWzWmw-XcpFIa3mz_2MYq8BhZcIVY7x7P1hEkrFRjD",
     lastMessage: "The texture of the interface feels perfect now.",
     time: "Oct 24",
   },
@@ -81,7 +112,8 @@ const mockMessages: Message[] = [
     sender: "other",
     text: "Check out this color palette expansion for the secondary interactions.",
     time: "12:45 PM",
-    image: "https://lh3.googleusercontent.com/aida-public/AB6AXuBcItNbtmWK4EEgv4MAg94iXtgS4eUUjxD-fUdGRxQAKz-48GjMO06GOoucv4uDUHRDBlMZ03k5A14diT1eWoldfyEAwj8Dn7WZDK53PS7ctI-ttz7HnJjVjpi8KAV1FoThU5W5u4p91SzU0R83y41_DZ0Ivu-iOWO7XNpwjCa2MZ1xPTM-Ez3xggyqA1xBteWcXk1fwUyxroqNiptyBrIhUJoUO60ywF9VlUTtKs-1e05S5e1x4GsFeE9qNzwZ8dUlFh85gJV1C_cn",
+    image:
+      "https://lh3.googleusercontent.com/aida-public/AB6AXuBcItNbtmWK4EEgv4MAg94iXtgS4eUUjxD-fUdGRxQAKz-48GjMO06GOoucv4uDUHRDBlMZ03k5A14diT1eWoldfyEAwj8Dn7WZDK53PS7ctI-ttz7HnJjVjpi8KAV1FoThU5W5u4p91SzU0R83y41_DZ0Ivu-iOWO7XNpwjCa2MZ1xPTM-Ez3xggyqA1xBteWcXk1fwUyxroqNiptyBrIhUJoUO60ywF9VlUTtKs-1e05S5e1x4GsFeE9qNzwZ8dUlFh85gJV1C_cn",
   },
 ];
 
@@ -97,6 +129,22 @@ export default function DashboardPage() {
     }
   }, [user, isLoading, router]);
 
+  const handleSendMessage = () => {
+    if (messageInput.trim()) {
+      toast.success("Message sent successfully");
+      setMessageInput("");
+    }
+  };
+
+  const handleLogout = () => {
+    toast.success("Logged out successfully");
+    logout();
+  };
+
+  const handleNotification = () => {
+    toast.success("Notifications opened");
+  };
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -109,29 +157,44 @@ export default function DashboardPage() {
     return null;
   }
 
-  const handleSendMessage = () => {
-    if (messageInput.trim()) {
-      console.log("Sending message:", messageInput);
-      setMessageInput("");
-    }
-  };
-
   return (
     <div className="min-h-screen bg-background text-on-background overflow-hidden">
       {/* Top Navigation Bar */}
       <header className="fixed top-0 w-full z-50 h-16 px-8 flex justify-between items-center bg-white/60 backdrop-blur-xl shadow-sm">
         <div className="flex items-center gap-12">
-          <span className="text-2xl font-black tracking-tighter text-primary">Kinetic</span>
+          <span className="text-2xl font-black tracking-tighter text-primary">
+            Kinetic
+          </span>
           <nav className="hidden md:flex gap-8 items-center">
-            <a className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200" href="#">Dashboard</a>
-            <a className="text-primary font-bold border-b-2 border-primary pb-1" href="#">Messages</a>
-            <a className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200" href="#">Contacts</a>
-            <a className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200" href="#">Archive</a>
+            <a
+              className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200"
+              href="#"
+            >
+              Dashboard
+            </a>
+            <a
+              className="text-primary font-bold border-b-2 border-primary pb-1"
+              href="#"
+            >
+              Messages
+            </a>
+            <a
+              className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200"
+              href="#"
+            >
+              Contacts
+            </a>
+            <a
+              className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200"
+              href="#"
+            >
+              Archive
+            </a>
           </nav>
         </div>
         <div className="flex items-center gap-6">
           <div className="relative hidden lg:block">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">search</span>
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
             <input
               className="bg-zinc-100/50 border-none rounded-full py-2 pl-10 pr-4 w-64 text-sm focus:ring-2 focus:ring-primary/20 transition-all"
               placeholder="Search interactions..."
@@ -141,11 +204,14 @@ export default function DashboardPage() {
             />
           </div>
           <div className="flex gap-4">
-            <button className="w-10 h-10 flex items-center justify-center hover:bg-zinc-100 transition-colors duration-200 rounded-full">
-              <span className="material-symbols-outlined">notifications</span>
+            <button
+              onClick={handleNotification}
+              className="w-10 h-10 flex items-center justify-center hover:bg-zinc-100 transition-colors duration-200 rounded-full"
+            >
+              <Bell className="w-5 h-5 text-zinc-600" />
             </button>
             <button className="w-10 h-10 flex items-center justify-center hover:bg-zinc-100 transition-colors duration-200 rounded-full">
-              <span className="material-symbols-outlined">settings</span>
+              <Settings className="w-5 h-5 text-zinc-600" />
             </button>
           </div>
           <Image
@@ -171,47 +237,69 @@ export default function DashboardPage() {
                 height={40}
               />
               <div>
-                <h3 className="text-zinc-900 font-bold text-lg leading-tight">Workspace</h3>
-                <p className="text-zinc-500 font-normal text-xs uppercase tracking-widest">Direct Messages</p>
+                <h3 className="text-zinc-900 font-bold text-lg leading-tight">
+                  Workspace
+                </h3>
+                <p className="text-zinc-500 font-normal text-xs uppercase tracking-widest">
+                  Direct Messages
+                </p>
               </div>
             </div>
             <button className="w-full bg-primary text-on-primary py-3 px-4 rounded-xl flex items-center justify-center gap-2 font-bold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]">
-              <span className="material-symbols-outlined">add_circle</span>
+              <PlusCircle className="w-5 h-5" />
               New Message
             </button>
           </div>
           <nav className="flex-1 space-y-1">
-            <a className="flex items-center gap-3 p-3 bg-zinc-200 text-primary rounded-xl transition-all duration-200 hover:translate-x-1" href="#">
-              <span className="material-symbols-outlined">chat</span>
+            <a
+              className="flex items-center gap-3 p-3 bg-zinc-200 text-primary rounded-xl transition-all duration-200 hover:translate-x-1"
+              href="#"
+            >
+              <MessageCircle className="w-5 h-5" />
               <span>All Chats</span>
             </a>
-            <a className="flex items-center gap-3 p-3 text-zinc-600 hover:bg-zinc-100 rounded-xl transition-all duration-200 hover:translate-x-1" href="#">
-              <span className="material-symbols-outlined">mark_chat_unread</span>
+            <a
+              className="flex items-center gap-3 p-3 text-zinc-600 hover:bg-zinc-100 rounded-xl transition-all duration-200 hover:translate-x-1"
+              href="#"
+            >
+              <MessageSquare className="w-5 h-5" />
               <span>Unread</span>
             </a>
-            <a className="flex items-center gap-3 p-3 text-zinc-600 hover:bg-zinc-100 rounded-xl transition-all duration-200 hover:translate-x-1" href="#">
-              <span className="material-symbols-outlined">group</span>
+            <a
+              className="flex items-center gap-3 p-3 text-zinc-600 hover:bg-zinc-100 rounded-xl transition-all duration-200 hover:translate-x-1"
+              href="#"
+            >
+              <Users className="w-5 h-5" />
               <span>Groups</span>
             </a>
-            <a className="flex items-center gap-3 p-3 text-zinc-600 hover:bg-zinc-100 rounded-xl transition-all duration-200 hover:translate-x-1" href="#">
-              <span className="material-symbols-outlined">campaign</span>
+            <a
+              className="flex items-center gap-3 p-3 text-zinc-600 hover:bg-zinc-100 rounded-xl transition-all duration-200 hover:translate-x-1"
+              href="#"
+            >
+              <Radio className="w-5 h-5" />
               <span>Channels</span>
             </a>
-            <a className="flex items-center gap-3 p-3 text-zinc-600 hover:bg-zinc-100 rounded-xl transition-all duration-200 hover:translate-x-1" href="#">
-              <span className="material-symbols-outlined">star</span>
+            <a
+              className="flex items-center gap-3 p-3 text-zinc-600 hover:bg-zinc-100 rounded-xl transition-all duration-200 hover:translate-x-1"
+              href="#"
+            >
+              <Star className="w-5 h-5" />
               <span>Starred</span>
             </a>
           </nav>
           <div className="mt-auto space-y-1 border-t border-zinc-200 pt-4 pb-6">
-            <a className="flex items-center gap-3 p-3 text-zinc-600 hover:bg-zinc-100 rounded-xl transition-all duration-200 hover:translate-x-1" href="#">
-              <span className="material-symbols-outlined">help</span>
+            <a
+              className="flex items-center gap-3 p-3 text-zinc-600 hover:bg-zinc-100 rounded-xl transition-all duration-200 hover:translate-x-1"
+              href="#"
+            >
+              <HelpCircle className="w-5 h-5" />
               <span>Help</span>
             </a>
             <button
-              onClick={logout}
+              onClick={handleLogout}
               className="flex items-center gap-3 p-3 text-zinc-600 hover:bg-zinc-100 rounded-xl transition-all duration-200 hover:translate-x-1 w-full"
             >
-              <span className="material-symbols-outlined">logout</span>
+              <LogOut className="w-5 h-5" />
               <span>Logout</span>
             </button>
           </div>
@@ -222,10 +310,16 @@ export default function DashboardPage() {
           {/* Chat List Sidebar */}
           <section className="w-[400px] bg-surface-container-low flex flex-col border-r border-transparent h-full">
             <div className="p-8">
-              <h1 className="text-4xl font-extrabold tracking-tighter text-on-surface mb-2">Conversations</h1>
+              <h1 className="text-4xl font-extrabold tracking-tighter text-on-surface mb-2">
+                Conversations
+              </h1>
               <div className="flex gap-2 mb-6">
-                <span className="bg-primary px-3 py-1 rounded-full text-[10px] font-black uppercase text-on-primary tracking-widest">Active</span>
-                <span className="bg-secondary-container px-3 py-1 rounded-full text-[10px] font-black uppercase text-on-secondary-container tracking-widest">3 New</span>
+                <span className="bg-primary px-3 py-1 rounded-full text-[10px] font-black uppercase text-on-primary tracking-widest">
+                  Active
+                </span>
+                <span className="bg-secondary-container px-3 py-1 rounded-full text-[10px] font-black uppercase text-on-secondary-container tracking-widest">
+                  3 New
+                </span>
               </div>
             </div>
             <div className="flex-1 overflow-y-auto custom-scrollbar px-4 pb-8">
@@ -239,13 +333,17 @@ export default function DashboardPage() {
                         : "hover:bg-surface-container"
                     }`}
                   >
-                    {conv.unread && <div className="absolute top-0 left-0 w-1 h-full bg-primary" />}
+                    {conv.unread && (
+                      <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
+                    )}
                     <div className="flex gap-4">
                       <div className="relative">
                         {conv.avatar ? (
                           <Image
                             alt={conv.name}
-                            className={`w-14 h-14 rounded-full object-cover grayscale group-hover:grayscale-0 transition-all ${conv.unread ? "grayscale-0" : ""}`}
+                            className={`w-14 h-14 rounded-full object-cover grayscale group-hover:grayscale-0 transition-all ${
+                              conv.unread ? "grayscale-0" : ""
+                            }`}
                             src={conv.avatar}
                             width={56}
                             height={56}
@@ -264,8 +362,16 @@ export default function DashboardPage() {
                           <h4 className="font-bold text-zinc-900">{conv.name}</h4>
                           <span className="text-xs text-zinc-400">{conv.time}</span>
                         </div>
-                        <p className={`text-sm line-clamp-1 ${conv.attachment ? "text-primary font-bold" : "text-zinc-500"}`}>
-                          {conv.attachment && <span className="material-symbols-outlined text-sm align-middle">attach_file</span>}{" "}
+                        <p
+                          className={`text-sm line-clamp-1 ${
+                            conv.attachment
+                              ? "text-primary font-bold"
+                              : "text-zinc-500"
+                          }`}
+                        >
+                          {conv.attachment && (
+                            <Paperclip className="w-3 h-3 inline align-middle mr-1" />
+                          )}{" "}
                           {conv.lastMessage}
                         </p>
                       </div>
@@ -291,20 +397,20 @@ export default function DashboardPage() {
                 <div>
                   <h2 className="font-bold text-zinc-900">Sarah Jenkins</h2>
                   <p className="text-xs text-zinc-500 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 bg-green-500 rounded-full" />
+                    <Circle className="w-1.5 h-1.5 fill-green-500 text-green-500" />
                     Online now
                   </p>
                 </div>
               </div>
               <div className="flex items-center gap-4">
                 <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors">
-                  <span className="material-symbols-outlined">call</span>
+                  <Phone className="w-5 h-5 text-zinc-600" />
                 </button>
                 <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors">
-                  <span className="material-symbols-outlined">videocam</span>
+                  <Video className="w-5 h-5 text-zinc-600" />
                 </button>
                 <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors">
-                  <span className="material-symbols-outlined">more_vert</span>
+                  <MoreVertical className="w-5 h-5 text-zinc-600" />
                 </button>
               </div>
             </div>
@@ -312,7 +418,12 @@ export default function DashboardPage() {
             {/* Messages */}
             <div className="flex-1 overflow-y-auto custom-scrollbar p-10 space-y-8">
               {mockMessages.map((msg) => (
-                <div key={msg.id} className={`flex gap-4 max-w-[80%] ${msg.sender === "user" ? "ml-auto justify-end" : ""}`}>
+                <div
+                  key={msg.id}
+                  className={`flex gap-4 max-w-[80%] ${
+                    msg.sender === "user" ? "ml-auto justify-end" : ""
+                  }`}
+                >
                   {msg.sender === "other" && (
                     <Image
                       alt="Sarah"
@@ -322,8 +433,20 @@ export default function DashboardPage() {
                       height={32}
                     />
                   )}
-                  <div className={`p-6 rounded-xl editorial-shadow ${msg.sender === "user" ? "bg-primary rounded-br-sm" : "bg-surface-container-high rounded-bl-sm"}`}>
-                    <p className={`leading-relaxed ${msg.sender === "user" ? "text-on-primary" : "text-zinc-800"}`}>{msg.text}</p>
+                  <div
+                    className={`p-6 rounded-xl editorial-shadow ${
+                      msg.sender === "user"
+                        ? "bg-primary rounded-br-sm"
+                        : "bg-surface-container-high rounded-bl-sm"
+                    }`}
+                  >
+                    <p
+                      className={`leading-relaxed ${
+                        msg.sender === "user" ? "text-on-primary" : "text-zinc-800"
+                      }`}
+                    >
+                      {msg.text}
+                    </p>
                     {msg.image && (
                       <Image
                         alt="Palette"
@@ -333,9 +456,15 @@ export default function DashboardPage() {
                         height={200}
                       />
                     )}
-                    <span className={`text-[10px] mt-2 block ${msg.sender === "user" ? "text-on-primary/60 text-right" : "text-zinc-400"}`}>
+                    <span
+                      className={`text-[10px] mt-2 block ${
+                        msg.sender === "user"
+                          ? "text-on-primary/60 text-right"
+                          : "text-zinc-400"
+                      }`}
+                    >
                       {msg.time}
-                      {msg.status && msg.sender === "user" && ` · ${msg.status.charAt(0).toUpperCase() + msg.status.slice(1)}`}
+                      {msg.status && msg.sender === "user" && ` · Read`}
                     </span>
                   </div>
                 </div>
@@ -346,7 +475,7 @@ export default function DashboardPage() {
             <div className="p-8">
               <div className="bg-surface-container-lowest p-2 rounded-full editorial-shadow flex items-center gap-2 group focus-within:ring-2 focus-within:ring-primary/20 transition-all">
                 <button className="w-12 h-12 flex items-center justify-center rounded-full hover:bg-zinc-50 text-zinc-400 transition-colors">
-                  <span className="material-symbols-outlined">add</span>
+                  <Paperclip className="w-5 h-5" />
                 </button>
                 <input
                   className="flex-1 bg-transparent border-none focus:ring-0 text-sm py-2 px-4"
@@ -358,13 +487,13 @@ export default function DashboardPage() {
                 />
                 <div className="flex gap-2">
                   <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-50 text-zinc-400 transition-colors">
-                    <span className="material-symbols-outlined">mood</span>
+                    <Smile className="w-5 h-5" />
                   </button>
                   <button
                     onClick={handleSendMessage}
                     className="w-12 h-12 bg-primary text-on-primary rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95"
                   >
-                    <span className="material-symbols-outlined">send</span>
+                    <Send className="w-5 h-5" />
                   </button>
                 </div>
               </div>
@@ -388,18 +517,20 @@ export default function DashboardPage() {
               <p className="text-zinc-500 text-sm mb-6">Senior Brand Designer</p>
               <div className="flex gap-4 mb-10">
                 <button className="bg-zinc-100 p-3 rounded-xl hover:bg-primary/10 hover:text-primary transition-all">
-                  <span className="material-symbols-outlined">person</span>
+                  <User className="w-5 h-5" />
                 </button>
                 <button className="bg-zinc-100 p-3 rounded-xl hover:bg-primary/10 hover:text-primary transition-all">
-                  <span className="material-symbols-outlined">notifications_off</span>
+                  <BellOff className="w-5 h-5" />
                 </button>
                 <button className="bg-zinc-100 p-3 rounded-xl hover:bg-primary/10 hover:text-primary transition-all">
-                  <span className="material-symbols-outlined">block</span>
+                  <Ban className="w-5 h-5" />
                 </button>
               </div>
               <div className="w-full space-y-6 text-left">
                 <div>
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3">Recent Shared Media</h4>
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3">
+                    Recent Shared Media
+                  </h4>
                   <div className="grid grid-cols-2 gap-2">
                     <Image
                       className="aspect-square rounded-lg object-cover"
@@ -418,15 +549,21 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div>
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3">Links</h4>
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3">
+                    Links
+                  </h4>
                   <div className="space-y-3">
                     <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-xl">
-                      <span className="material-symbols-outlined text-primary">link</span>
-                      <span className="text-xs font-semibold truncate">kinetic-brand-v2.figma</span>
+                      <Link2 className="w-4 h-4 text-primary" />
+                      <span className="text-xs font-semibold truncate">
+                        kinetic-brand-v2.figma
+                      </span>
                     </div>
                     <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-xl">
-                      <span className="material-symbols-outlined text-primary">description</span>
-                      <span className="text-xs font-semibold truncate">marketing-brief-q4.pdf</span>
+                      <FileText className="w-4 h-4 text-primary" />
+                      <span className="text-xs font-semibold truncate">
+                        marketing-brief-q4.pdf
+                      </span>
                     </div>
                   </div>
                 </div>

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { toast } from "sonner";
 import AuthForm from "@/components/AuthForm";
 import Image from "next/image";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,9 +20,10 @@ export default function LoginPage() {
   const handleLogin = async (data: { email: string; password: string }) => {
     try {
       await login(data.email, data.password);
+      toast.success("Welcome back!");
       router.push("/dashboard");
     } catch (error) {
-      console.error("Login failed:", error);
+      toast.error("Login failed. Please check your credentials.");
       throw error;
     }
   };
