@@ -214,13 +214,19 @@ export default function DashboardPage() {
               <Settings className="w-5 h-5 text-zinc-600" />
             </button>
           </div>
-          <Image
-            alt="User profile"
-            className="w-10 h-10 rounded-full object-cover ring-2 ring-primary/10"
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAjvp0o0DXKVIx8JTHoxwnCmtKViHCh5X9HldqQ99-qtCVWwIHVLUhzE0tH6Zg_tQjF0Mz8Loy7sHFpGmkq51-7A7u2sg2BWqWSZJgBzwYSSmRZ3Ipdr0p2ghrgkm4SjmWboMovQdI95w29eJ2qtf1VBL92mqYafn59M5b6NTQTRUQpgT2V252DOPNFM4c_ItNhq9ebFhK3KzpgxvqhyjWIQ-TyY9ZPKHAHQ-eTHLK7ux_TXqlp1-cVqVj8D1l2E2ugrnZMxIDGc_JN"
-            width={40}
-            height={40}
-          />
+          {user?.avatar ? (
+            <Image
+              alt={user.name}
+              className="w-10 h-10 rounded-full object-cover ring-2 ring-primary/10"
+              src={user.avatar}
+              width={40}
+              height={40}
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-on-primary font-bold">
+              {user?.name?.charAt(0).toUpperCase() || "U"}
+            </div>
+          )}
         </div>
       </header>
 
@@ -504,17 +510,26 @@ export default function DashboardPage() {
           <section className="w-[320px] bg-white hidden xl:flex flex-col border-l border-zinc-100">
             <div className="p-8 flex flex-col items-center text-center">
               <div className="relative mb-6">
-                <Image
-                  alt="Sarah Large"
-                  className="w-32 h-32 rounded-full object-cover ring-8 ring-zinc-50"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuDOq1VIFLQPGW5a4sjfcTsl6GEg6MYNac_gXBMDgo31LXJ1tlejgpsbJIYQxAfvChLmAS0sHNh9bAtPzkf1PWEXdLxLdlWbhtEbO5l8cKXRIvSNMqd7Aqpm_t5AdGnTNziyOeJ9xL4ZpDPo11pf0Ed25DRDQ5yKE0_M4jAKvJ3ml8Y7ruIvGEHCVgHtpvxoj4GwPLpZOUG_FU5xjwmyRcob__fOEYWYAqEkmSwWbaZ9wiutV2PLAtMJ5H8v-ALYx5os1WOc_3dYINH0"
-                  width={128}
-                  height={128}
-                />
+                {user?.avatar ? (
+                  <Image
+                    alt={user.name}
+                    className="w-32 h-32 rounded-full object-cover ring-8 ring-zinc-50"
+                    src={user.avatar}
+                    width={128}
+                    height={128}
+                  />
+                ) : (
+                  <div className="w-32 h-32 rounded-full bg-secondary-container ring-8 ring-zinc-50 flex items-center justify-center text-secondary font-black text-4xl">
+                    {user?.name?.charAt(0).toUpperCase() || "U"}
+                  </div>
+                )}
                 <div className="absolute bottom-1 right-3 w-6 h-6 bg-green-500 border-4 border-white rounded-full" />
               </div>
-              <h3 className="text-xl font-bold text-zinc-900">Sarah Jenkins</h3>
-              <p className="text-zinc-500 text-sm mb-6">Senior Brand Designer</p>
+              <h3 className="text-xl font-bold text-zinc-900">{user?.name}</h3>
+              <p className="text-zinc-500 text-sm mb-6">{user?.email}</p>
+              {user?.bio && (
+                <p className="text-zinc-500 text-sm mb-6">{user.bio}</p>
+              )}
               <div className="flex gap-4 mb-10">
                 <button className="bg-zinc-100 p-3 rounded-xl hover:bg-primary/10 hover:text-primary transition-all">
                   <User className="w-5 h-5" />
@@ -529,40 +544,19 @@ export default function DashboardPage() {
               <div className="w-full space-y-6 text-left">
                 <div>
                   <h4 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3">
-                    Recent Shared Media
-                  </h4>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Image
-                      className="aspect-square rounded-lg object-cover"
-                      alt="Vibrant abstract"
-                      src="https://lh3.googleusercontent.com/aida-public/AB6AXuB6eEQVf2DvVO_yDn1XOo5H5iiLBpGkZlxb7GE7gOoMEcUe118fHwsyKLw-N6JHciZK-o5cz5nbK5poCsH2p0zfZVlzq8yLXgU9uBqq3RB70h7ZCd9J6uy71Bkix26b2CEJwvndYooN3Q3IflZHPCxMSUQ0hg-jdzxfvWIzzJHPz4zRA7KfMqptD0fQQD22kp9mWpOFhjd_LzBLhC-BwCkBn5FPEgo5UDN9mnwrmgm4rUcK25l6aXfTQl0ccWdh-rBFQ2kKoBtCUshN"
-                      width={100}
-                      height={100}
-                    />
-                    <Image
-                      className="aspect-square rounded-lg object-cover"
-                      alt="Abstract architectural"
-                      src="https://lh3.googleusercontent.com/aida-public/AB6AXuAMzBzjpcmc3_2ywX7h7m0J72QHVQU4NUlyddL6AiZU6JHIuzbx6-A-x_lD169V3ClrfOrGB8IJvGZZR2Ae9RMb6bZuoQbK8QvObkRxlXidhsrUo-CIJpTdB2xkaMOPugfq3UiFRIEJssas2KAbP6uCofZLfhp_NM4oA_Xo92byf9Si8Dkc1ter2moLQxY8GHSl9dGL5b4jfiKOTphfgD5wvB6SNGc5FaR0SXg91JvEXMrCSDe1QNRh3j0dgLorrLcKk4VVTJMRGN7O"
-                      width={100}
-                      height={100}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mb-3">
-                    Links
+                    Account Info
                   </h4>
                   <div className="space-y-3">
                     <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-xl">
-                      <Link2 className="w-4 h-4 text-primary" />
+                      <User className="w-4 h-4 text-primary" />
                       <span className="text-xs font-semibold truncate">
-                        kinetic-brand-v2.figma
+                        {user?.name}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 p-3 bg-zinc-50 rounded-xl">
                       <FileText className="w-4 h-4 text-primary" />
                       <span className="text-xs font-semibold truncate">
-                        marketing-brief-q4.pdf
+                        {user?.email}
                       </span>
                     </div>
                   </div>

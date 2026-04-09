@@ -3,42 +3,73 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
-interface User {
+export interface UserProfile {
   id: string;
   email: string;
   name: string;
+  avatar?: string;
+  bio?: string;
+  createdAt?: string;
 }
 
 interface AuthContextType {
-  user: User | null;
+  user: UserProfile | null;
   token: string | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => void;
+  updateProfile: (data: Partial<UserProfile>) => Promise<void>;
+  deleteProfile: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+const API_BASE_URL = "http://localhost:8080";
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<UserProfile | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
-  useEffect(() => {
-    // Check for existing session
-    const storedToken = localStorage.getItem("token");
-    const storedUser = localStorage.getItem("user");
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
+  const fetchProfile = async (authToken: string) => {
+    const response = await fetch(`${API_BASE_URL}/api/v1/users/profile`, {
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+      },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      return data;
     }
-    setIsLoading(false);
+    return null;
+  };
+
+  useEffect(() => {
+    const initAuth = async () => {
+      const storedToken = localStorage.getItem("token");
+      if (storedToken) {
+        setToken(storedToken);
+        const profileData = await fetchProfile(storedToken);
+        if (profileData) {
+          setUser(profileData);
+        } else {
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+          setToken(null);
+        }
+      }
+      setIsLoading(false);
+    };
+
+    initAuth();
   }, []);
 
   const login = async (email: string, password: string) => {
-    const response = await fetch("http://localhost:8080/api/v1/auth/login", {
+    const response = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
@@ -50,16 +81,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const data = await response.json();
-    const userData = { id: data.id, email, name: data.name || email.split("@")[0] };
+    const authToken = data.token || data.access_token;
 
-    setToken(data.token || data.access_token);
-    setUser(userData);
-    localStorage.setItem("token", data.token || data.access_token || "");
-    localStorage.setItem("user", JSON.stringify(userData));
+    setToken(authToken);
+    localStorage.setItem("token", authToken || "");
+
+    // Fetch full profile after login
+    const profileData = await fetchProfile(authToken);
+    if (profileData) {
+      setUser(profileData);
+      localStorage.setItem("user", JSON.stringify(profileData));
+    }
   };
 
   const register = async (name: string, email: string, password: string) => {
-    const response = await fetch("http://localhost:8080/api/v1/auth/register", {
+    const response = await fetch(`${API_BASE_URL}/api/v1/auth/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, email, password }),
@@ -71,12 +107,67 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const data = await response.json();
-    const userData = { id: data.id, email, name };
+    const authToken = data.token || data.access_token;
 
-    setToken(data.token || data.access_token);
-    setUser(userData);
-    localStorage.setItem("token", data.token || data.access_token || "");
-    localStorage.setItem("user", JSON.stringify(userData));
+    setToken(authToken);
+    localStorage.setItem("token", authToken || "");
+
+    // Fetch full profile after registration
+    const profileData = await fetchProfile(authToken);
+    if (profileData) {
+      setUser(profileData);
+      localStorage.setItem("user", JSON.stringify(profileData));
+    }
+  };
+
+  const updateProfile = async (data: Partial<UserProfile>) => {
+    if (!token) throw new Error("Not authenticated");
+
+    const response = await fetch(`${API_BASE_URL}/api/v1/users/profile`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || "Profile update failed");
+    }
+
+    const updatedProfile = await response.json();
+    setUser(updatedProfile);
+    localStorage.setItem("user", JSON.stringify(updatedProfile));
+  };
+
+  const deleteProfile = async () => {
+    if (!token) throw new Error("Not authenticated");
+
+    const response = await fetch(`${API_BASE_URL}/api/v1/users/profile`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.message || "Profile deletion failed");
+    }
+
+    logout();
+  };
+
+  const refreshProfile = async () => {
+    if (!token) return;
+
+    const profileData = await fetchProfile(token);
+    if (profileData) {
+      setUser(profileData);
+      localStorage.setItem("user", JSON.stringify(profileData));
+    }
   };
 
   const logout = () => {
@@ -88,7 +179,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        isLoading,
+        login,
+        register,
+        logout,
+        updateProfile,
+        deleteProfile,
+        refreshProfile,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
