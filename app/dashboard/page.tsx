@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import {
   Search,
@@ -17,111 +17,47 @@ import {
   Star,
   HelpCircle,
   LogOut,
-  Phone,
-  Video,
-  MoreVertical,
-  Smile,
-  Send,
-  Paperclip,
   User,
   BellOff,
   Ban,
   Link2,
   FileText,
-  Circle,
 } from "lucide-react";
+import {
+  getConversations,
+  type Conversation,
+} from "@/lib/api/conversations";
+import {
+  getMessages,
+  sendMessage,
+  markAsRead,
+  type Message as ApiMessage,
+} from "@/lib/api/messages";
+import { useSocket } from "@/contexts/SocketContext";
+import ConversationList from "@/components/ConversationList";
+import ConversationView from "@/components/ConversationView";
 
-interface Conversation {
-  id: string;
-  name: string;
-  avatar?: string;
-  initials?: string;
-  lastMessage: string;
-  time: string;
-  unread?: boolean;
-  isOnline?: boolean;
-  isGroup?: boolean;
-  attachment?: string;
-}
-
-interface Message {
+interface DisplayMessage {
   id: string;
   sender: "user" | "other";
   text: string;
   time: string;
   image?: string;
-  status?: "sent" | "read";
+  status?: "sent" | "delivered" | "read";
 }
-
-const mockConversations: Conversation[] = [
-  {
-    id: "1",
-    name: "Sarah Jenkins",
-    avatar:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCBtnHy8GQdIT6zVQdJsS5WqQuPJ89FhEeUzbiEveJno23DLRKvv50Pafp4wAGA9Pyg8DV_jP-sjlhy_nQRG6xWOvDlquZ9oKn5WF4XzOIM7RLxhgjlbrgOVtBUrs6eF4eh6cNhM7XY8kmlFXhBt_8V8iSJCTaqiJQ0IyRIHaerlCrflg3No214zaedV433lh31h1fpgeOCAaNleFljomHoE_1Q-JDnORX_A7Rc13xJPDQFX8sI1yqHFXXgHbwezt_Ca3temWvZB14u",
-    lastMessage:
-      "The final editorial layout is ready for review. Let me know what you think!",
-    time: "12:45 PM",
-    isOnline: true,
-    unread: true,
-  },
-  {
-    id: "2",
-    name: "David Chen",
-    avatar:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuCNfbYGBR21PtC45LMJ7E3_hiBA_bUn3ach-sq-0N98cMaG50ApNSDNfe7r6YHLcJf1MSMdslUIVlNiqMnS3bCMW3eH0PmrqCd_Bod3DNMiXXxzN6unZMzFUKl3WNfGAJ0nGITdkv0yvi5uXOJcnPV-ccmRKi_hW7dadx33q4lepLmF8xf_r1kdCeJy78lhVOejAtakwerHF-lsMk-3Rwnatx52wJak1AjMH2h6y81BcT98juEiff2nyftgm7DS_n8b49ljMj0LeDQs",
-    lastMessage:
-      "Did you see the new streetwear campaign from last night?",
-    time: "9:30 AM",
-  },
-  {
-    id: "3",
-    name: "Marketing Lab",
-    initials: "MK",
-    lastMessage: "4 new assets uploaded",
-    time: "Yesterday",
-    isGroup: true,
-    attachment: "4 new assets uploaded",
-  },
-  {
-    id: "4",
-    name: "Elena Rossi",
-    avatar:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuB2EwKMpi-2pulh-pM_biys1CCiawZGp49pe-H3FIWsZaUWn1RYMVYGLUJIaVEIEXK-REzECqMKrQsJfx0Dc812ZSEV8JIyLbFjr3aFot-TstwcDrHDQEwNEAtzz5WuCulC1VvlV6pGYH8jP7Kg40FNkDosQx09S37TF_eebmZaznEy69FXw7WSwO4RGhqygwOUzsCrTVOrEpFinW4TsB_1T_euHGA8vJKKJQJWzWmw-XcpFIa3mz_2MYq8BhZcIVY7x7P1hEkrFRjD",
-    lastMessage: "The texture of the interface feels perfect now.",
-    time: "Oct 24",
-  },
-];
-
-const mockMessages: Message[] = [
-  {
-    id: "1",
-    sender: "other",
-    text: "I've sent over the initial concepts for the Kinetic rebranding. We're leaning heavily into that Electric editorial vibe we discussed.",
-    time: "12:40 PM",
-  },
-  {
-    id: "2",
-    sender: "user",
-    text: "Perfect. Just saw them. The tonal layering between the surfaces is exactly what the brand needed.",
-    time: "12:42 PM",
-    status: "read",
-  },
-  {
-    id: "3",
-    sender: "other",
-    text: "Check out this color palette expansion for the secondary interactions.",
-    time: "12:45 PM",
-    image:
-      "https://lh3.googleusercontent.com/aida-public/AB6AXuBcItNbtmWK4EEgv4MAg94iXtgS4eUUjxD-fUdGRxQAKz-48GjMO06GOoucv4uDUHRDBlMZ03k5A14diT1eWoldfyEAwj8Dn7WZDK53PS7ctI-ttz7HnJjVjpi8KAV1FoThU5W5u4p91SzU0R83y41_DZ0Ivu-iOWO7XNpwjCa2MZ1xPTM-Ez3xggyqA1xBteWcXk1fwUyxroqNiptyBrIhUJoUO60ywF9VlUTtKs-1e05S5e1x4GsFeE9qNzwZ8dUlFh85gJV1C_cn",
-  },
-];
 
 export default function DashboardPage() {
   const { user, logout, isLoading } = useAuth();
   const router = useRouter();
+  const { socket } = useSocket();
   const [searchQuery, setSearchQuery] = useState("");
   const [messageInput, setMessageInput] = useState("");
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [messages, setMessages] = useState<DisplayMessage[]>([]);
+  const [selectedConversation, setSelectedConversation] =
+    useState<Conversation | null>(null);
+  const [isLoadingConversations, setIsLoadingConversations] = useState(true);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -129,10 +65,106 @@ export default function DashboardPage() {
     }
   }, [user, isLoading, router]);
 
-  const handleSendMessage = () => {
-    if (messageInput.trim()) {
-      toast.success("Message sent successfully");
+  const fetchConversations = useCallback(async () => {
+    try {
+      setIsLoadingConversations(true);
+      const data = await getConversations();
+      console.log("Conversations data:", data);
+      if (data.length > 0) {
+        console.log("First conversation:", data[0]);
+      }
+      setConversations(data);
+    } catch (error) {
+      console.error("Failed to fetch conversations:", error);
+      toast.error("Failed to load conversations");
+    } finally {
+      setIsLoadingConversations(false);
+    }
+  }, []);
+
+  const fetchMessages = useCallback(
+    async (conversationId: string) => {
+      try {
+        setIsLoadingMessages(true);
+        const data = await getMessages(conversationId);
+        setMessages(
+          data.map((msg: ApiMessage) => ({
+            id: msg.id,
+            sender: msg.senderId === user?.id ? "user" : "other",
+            text: msg.text,
+            time: new Date(msg.createdAt).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+            image: msg.image,
+            status: msg.status,
+          })),
+        );
+        await markAsRead(conversationId);
+      } catch (error) {
+        console.error("Failed to fetch messages:", error);
+        toast.error("Failed to load messages");
+      } finally {
+        setIsLoadingMessages(false);
+      }
+    },
+    [user?.id],
+  );
+
+  useEffect(() => {
+    if (user) {
+      fetchConversations();
+    }
+  }, [user, fetchConversations]);
+
+  useEffect(() => {
+    if (socket && selectedConversation) {
+      const handleNewMessage = (message: ApiMessage) => {
+        if (message.conversationId === selectedConversation.id) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: message.id,
+              sender: message.senderId === user?.id ? "user" : "other",
+              text: message.text,
+              time: new Date(message.createdAt).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+              image: message.image,
+              status: message.status,
+            },
+          ]);
+        }
+      };
+
+      socket.on("newMessage", handleNewMessage);
+      return () => {
+        socket.off("newMessage", handleNewMessage);
+      };
+    }
+  }, [socket, selectedConversation, user]);
+
+  const handleSelectConversation = async (conversation: Conversation) => {
+    console.log("Selected conversation:", conversation);
+    console.log("Conversation ID:", conversation.id);
+    setSelectedConversation(conversation);
+    await fetchMessages(conversation.id);
+  };
+
+  const handleSendMessage = async () => {
+    if (!messageInput.trim() || !selectedConversation) return;
+
+    try {
+      await sendMessage({
+        conversationId: selectedConversation.id,
+        text: messageInput.trim(),
+      });
       setMessageInput("");
+      await fetchMessages(selectedConversation.id);
+    } catch (error) {
+      console.error("Failed to send message:", error);
+      toast.error("Failed to send message");
     }
   };
 
@@ -145,7 +177,7 @@ export default function DashboardPage() {
     toast.success("Notifications opened");
   };
 
-  if (isLoading) {
+  if (isLoading || isLoadingConversations) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
@@ -329,182 +361,23 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="flex-1 overflow-y-auto custom-scrollbar px-4 pb-8">
-              <div className="space-y-4">
-                {mockConversations.map((conv) => (
-                  <div
-                    key={conv.id}
-                    className={`p-5 rounded-xl transition-all duration-200 cursor-pointer group ${
-                      conv.unread
-                        ? "bg-surface-container-lowest editorial-shadow relative overflow-hidden"
-                        : "hover:bg-surface-container"
-                    }`}
-                  >
-                    {conv.unread && (
-                      <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
-                    )}
-                    <div className="flex gap-4">
-                      <div className="relative">
-                        {conv.avatar ? (
-                          <Image
-                            alt={conv.name}
-                            className={`w-14 h-14 rounded-full object-cover grayscale group-hover:grayscale-0 transition-all ${
-                              conv.unread ? "grayscale-0" : ""
-                            }`}
-                            src={conv.avatar}
-                            width={56}
-                            height={56}
-                          />
-                        ) : (
-                          <div className="w-14 h-14 rounded-full bg-secondary-container flex items-center justify-center text-secondary font-black text-xl">
-                            {conv.initials}
-                          </div>
-                        )}
-                        {conv.isOnline && (
-                          <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-4 border-surface-container-low rounded-full" />
-                        )}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex justify-between items-start mb-1">
-                          <h4 className="font-bold text-zinc-900">{conv.name}</h4>
-                          <span className="text-xs text-zinc-400">{conv.time}</span>
-                        </div>
-                        <p
-                          className={`text-sm line-clamp-1 ${
-                            conv.attachment
-                              ? "text-primary font-bold"
-                              : "text-zinc-500"
-                          }`}
-                        >
-                          {conv.attachment && (
-                            <Paperclip className="w-3 h-3 inline align-middle mr-1" />
-                          )}{" "}
-                          {conv.lastMessage}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <ConversationList
+                conversations={conversations}
+                selectedId={selectedConversation?.id}
+                currentUserId={user?.id}
+                onSelect={handleSelectConversation}
+              />
             </div>
           </section>
 
           {/* Chat Detail */}
-          <section className="flex-1 flex flex-col relative">
-            {/* Chat Header */}
-            <div className="h-20 flex items-center justify-between px-10 bg-white/40 backdrop-blur-md">
-              <div className="flex items-center gap-4">
-                <Image
-                  alt="Sarah"
-                  className="w-10 h-10 rounded-full object-cover"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBtnHy8GQdIT6zVQdJsS5WqQuPJ89FhEeUzbiEveJno23DLRKvv50Pafp4wAGA9Pyg8DV_jP-sjlhy_nQRG6xWOvDlquZ9oKn5WF4XzOIM7RLxhgjlbrgOVtBUrs6eF4eh6cNhM7XY8kmlFXhBt_8V8iSJCTaqiJQ0IyRIHaerlCrflg3No214zaedV433lh31h1fpgeOCAaNleFljomHoE_1Q-JDnORX_A7Rc13xJPDQFX8sI1yqHFXXgHbwezt_Ca3temWvZB14u"
-                  width={40}
-                  height={40}
-                />
-                <div>
-                  <h2 className="font-bold text-zinc-900">Sarah Jenkins</h2>
-                  <p className="text-xs text-zinc-500 flex items-center gap-1">
-                    <Circle className="w-1.5 h-1.5 fill-green-500 text-green-500" />
-                    Online now
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-4">
-                <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors">
-                  <Phone className="w-5 h-5 text-zinc-600" />
-                </button>
-                <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors">
-                  <Video className="w-5 h-5 text-zinc-600" />
-                </button>
-                <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors">
-                  <MoreVertical className="w-5 h-5 text-zinc-600" />
-                </button>
-              </div>
-            </div>
-
-            {/* Messages */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar p-10 space-y-8">
-              {mockMessages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`flex gap-4 max-w-[80%] ${
-                    msg.sender === "user" ? "ml-auto justify-end" : ""
-                  }`}
-                >
-                  {msg.sender === "other" && (
-                    <Image
-                      alt="Sarah"
-                      className="w-8 h-8 rounded-full object-cover self-end"
-                      src="https://lh3.googleusercontent.com/aida-public/AB6AXuCBtnHy8GQdIT6zVQdJsS5WqQuPJ89FhEeUzbiEveJno23DLRKvv50Pafp4wAGA9Pyg8DV_jP-sjlhy_nQRG6xWOvDlquZ9oKn5WF4XzOIM7RLxhgjlbrgOVtBUrs6eF4eh6cNhM7XY8kmlFXhBt_8V8iSJCTaqiJQ0IyRIHaerlCrflg3No214zaedV433lh31h1fpgeOCAaNleFljomHoE_1Q-JDnORX_A7Rc13xJPDQFX8sI1yqHFXXgHbwezt_Ca3temWvZB14u"
-                      width={32}
-                      height={32}
-                    />
-                  )}
-                  <div
-                    className={`p-6 rounded-xl editorial-shadow ${
-                      msg.sender === "user"
-                        ? "bg-primary rounded-br-sm"
-                        : "bg-surface-container-high rounded-bl-sm"
-                    }`}
-                  >
-                    <p
-                      className={`leading-relaxed ${
-                        msg.sender === "user" ? "text-on-primary" : "text-zinc-800"
-                      }`}
-                    >
-                      {msg.text}
-                    </p>
-                    {msg.image && (
-                      <Image
-                        alt="Palette"
-                        className="w-full rounded-lg mt-4"
-                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuBcItNbtmWK4EEgv4MAg94iXtgS4eUUjxD-fUdGRxQAKz-48GjMO06GOoucv4uDUHRDBlMZ03k5A14diT1eWoldfyEAwj8Dn7WZDK53PS7ctI-ttz7HnJjVjpi8KAV1FoThU5W5u4p91SzU0R83y41_DZ0Ivu-iOWO7XNpwjCa2MZ1xPTM-Ez3xggyqA1xBteWcXk1fwUyxroqNiptyBrIhUJoUO60ywF9VlUTtKs-1e05S5e1x4GsFeE9qNzwZ8dUlFh85gJV1C_cn"
-                        width={400}
-                        height={200}
-                      />
-                    )}
-                    <span
-                      className={`text-[10px] mt-2 block ${
-                        msg.sender === "user"
-                          ? "text-on-primary/60 text-right"
-                          : "text-zinc-400"
-                      }`}
-                    >
-                      {msg.time}
-                      {msg.status && msg.sender === "user" && ` · Read`}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Input */}
-            <div className="p-8">
-              <div className="bg-surface-container-lowest p-2 rounded-full editorial-shadow flex items-center gap-2 group focus-within:ring-2 focus-within:ring-primary/20 transition-all">
-                <button className="w-12 h-12 flex items-center justify-center rounded-full hover:bg-zinc-50 text-zinc-400 transition-colors">
-                  <Paperclip className="w-5 h-5" />
-                </button>
-                <input
-                  className="flex-1 bg-transparent border-none focus:ring-0 text-sm py-2 px-4"
-                  placeholder="Type a message..."
-                  type="text"
-                  value={messageInput}
-                  onChange={(e) => setMessageInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
-                />
-                <div className="flex gap-2">
-                  <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-50 text-zinc-400 transition-colors">
-                    <Smile className="w-5 h-5" />
-                  </button>
-                  <button
-                    onClick={handleSendMessage}
-                    className="w-12 h-12 bg-primary text-on-primary rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95"
-                  >
-                    <Send className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
+          <ConversationView
+            conversation={selectedConversation}
+            messages={messages}
+            currentUserId={user?.id}
+            onSend={handleSendMessage}
+            isLoadingMessages={isLoadingMessages}
+          />
 
           {/* Profile Panel */}
           <section className="w-[320px] bg-white hidden xl:flex flex-col border-l border-zinc-100">

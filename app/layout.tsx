@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Manrope } from "next/font/google";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { SocketProvider } from "@/contexts/SocketContext";
 import { Toaster } from "sonner";
 import "./globals.css";
 
@@ -30,8 +31,10 @@ export default function RootLayout({
     <html lang="en" className={`${plusJakartaSans.variable} ${manrope.variable}`}>
       <body className="min-h-screen bg-background text-on-surface font-sans antialiased selection:bg-primary-container selection:text-on-primary-container">
         <AuthProvider>
-          {children}
-          <Toaster position="top-right" richColors closeButton />
+          <SocketProvider>
+            {children}
+            <Toaster position="top-right" richColors closeButton />
+          </SocketProvider>
         </AuthProvider>
       </body>
     </html>

@@ -20,12 +20,11 @@ export default function RegisterPage() {
   const handleRegister = async (data: {
     email: string;
     password: string;
-    name: string;
+    name?: string;
   }) => {
     try {
-      await register(data.name, data.email, data.password);
+      await register(data.name || "", data.email, data.password);
       toast.success("Account created successfully!");
-      router.push("/dashboard");
     } catch (error) {
       toast.error("Registration failed. Please try again.");
       throw error;

@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 
 export interface UserProfile {
@@ -33,10 +39,11 @@ const API_BASE_URL = "http://localhost:8080";
 async function authFetch(
   url: string,
   options: RequestInit = {},
-  accessToken: string | null
+  accessToken: string | null,
 ) {
-  const headers = {
-    ...options.headers,
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(options.headers as Record<string, string>),
     Authorization: `Bearer ${accessToken}`,
   };
 
@@ -52,15 +59,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   const fetchProfile = async (token: string) => {
-    const response = await authFetch(
-      `${API_BASE_URL}/api/v1/users/profile`,
-      { method: "GET" },
-      token
-    );
+    try {
+      const response = await authFetch(
+        `${API_BASE_URL}/api/v1/users/profile`,
+        { method: "GET" },
+        token,
+      );
 
-    if (response.ok) {
-      const data = await response.json();
-      return data;
+      if (response.ok) {
+        const json = await response.json();
+        return json.data || json;
+      }
+    } catch (error) {
+      console.error("Failed to fetch profile:", error);
     }
     return null;
   };
@@ -78,7 +89,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (profileData) {
           setUser(profileData);
         } else {
-          // Token might be expired, try refresh
+          const storedUser = localStorage.getItem("user");
+          if (storedUser) {
+            setUser(JSON.parse(storedUser));
+          }
+
           if (storedRefreshToken) {
             const refreshResponse = await fetch(
               `${API_BASE_URL}/api/v1/auth/refresh`,
@@ -86,11 +101,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ refreshToken: storedRefreshToken }),
-              }
+              },
             );
 
             if (refreshResponse.ok) {
-              const data = await refreshResponse.json();
+              const json = await refreshResponse.json();
+              const data = json.data || json;
               const newAccessToken = data.accessToken || data.token;
               setAccessToken(newAccessToken);
               localStorage.setItem("accessToken", newAccessToken || "");
@@ -98,6 +114,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               const profileData = await fetchProfile(newAccessToken);
               if (profileData) {
                 setUser(profileData);
+              } else {
+                const storedUser = localStorage.getItem("user");
+                if (storedUser) {
+                  setUser(JSON.parse(storedUser));
+                }
               }
             } else {
               localStorage.removeItem("accessToken");
@@ -133,9 +154,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error(error.message || "Login failed");
     }
 
-    const data = await response.json();
+    const json = await response.json();
+    const data = json.data || json;
     const token = data.accessToken || data.token;
     const refresh = data.refreshToken;
+    const userData = data.user;
 
     setAccessToken(token);
     setRefreshToken(refresh);
@@ -144,11 +167,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem("refreshToken", refresh);
     }
 
-    // Fetch full profile after login
-    const profileData = await fetchProfile(token);
-    if (profileData) {
-      setUser(profileData);
-      localStorage.setItem("user", JSON.stringify(profileData));
+    if (userData) {
+      setUser(userData);
+      localStorage.setItem("user", JSON.stringify(userData));
+    } else {
+      const profileData = await fetchProfile(token);
+      if (profileData) {
+        setUser(profileData);
+        localStorage.setItem("user", JSON.stringify(profileData));
+      }
     }
   };
 
@@ -164,9 +191,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error(error.message || "Registration failed");
     }
 
-    const data = await response.json();
+    const json = await response.json();
+    const data = json.data || json;
     const token = data.accessToken || data.token;
     const refresh = data.refreshToken;
+    const userData = data.user;
 
     setAccessToken(token);
     setRefreshToken(refresh);
@@ -175,11 +204,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       localStorage.setItem("refreshToken", refresh);
     }
 
-    // Fetch full profile after registration
-    const profileData = await fetchProfile(token);
-    if (profileData) {
-      setUser(profileData);
-      localStorage.setItem("user", JSON.stringify(profileData));
+    if (userData) {
+      setUser(userData);
+      localStorage.setItem("user", JSON.stringify(userData));
+    } else {
+      const profileData = await fetchProfile(token);
+      if (profileData) {
+        setUser(profileData);
+        localStorage.setItem("user", JSON.stringify(profileData));
+      }
     }
   };
 
@@ -193,7 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       },
-      accessToken
+      accessToken,
     );
 
     if (!response.ok) {
@@ -212,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const response = await authFetch(
       `${API_BASE_URL}/api/v1/users/profile`,
       { method: "DELETE" },
-      accessToken
+      accessToken,
     );
 
     if (!response.ok) {

@@ -5,7 +5,7 @@ import { Eye, EyeOff, ArrowRight } from "lucide-react";
 
 interface AuthFormProps {
   mode: "login" | "register";
-  onSubmit?: (data: { email: string; password: string; name?: string }) => void;
+  onSubmit?: (data: { email: string; password: string; name?: string }) => void | Promise<void>;
 }
 
 export default function AuthForm({ mode, onSubmit }: AuthFormProps) {

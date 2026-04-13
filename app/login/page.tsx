@@ -21,7 +21,6 @@ export default function LoginPage() {
     try {
       await login(data.email, data.password);
       toast.success("Welcome back!");
-      router.push("/dashboard");
     } catch (error) {
       toast.error("Login failed. Please check your credentials.");
       throw error;
