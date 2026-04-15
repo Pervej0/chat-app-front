@@ -51,22 +51,34 @@ export async function getConversations(): Promise<Conversation[]> {
 
   const json = await response.json();
   const data = json.data || json;
-  
-  return data.map((conv: ConversationResponse) => ({
-    ...conv,
-    id: conv.id || conv._id,
-  }));
+
+  return data.map((conv: ConversationResponse) => {
+    // Transform participants from populated User objects to expected format
+    const participants = (conv.participants || [])?.map(
+      (p: { _id?: string; id?: string; name?: string; avatar?: string }) => ({
+        id: p._id || p.id,
+        name: p.name,
+        avatar: p.avatar,
+      }),
+    );
+
+    return {
+      ...conv,
+      id: conv.id || conv._id,
+      participants,
+    };
+  });
 }
 
 export async function getConversation(
-  conversationId: string
+  conversationId: string,
 ): Promise<Conversation> {
   const response = await fetch(
-    `${API_BASE_URL}/api/v1/conversations/${conversationId}`,
+    `${API_BASE_URL}/api/v1/messages/conversation/${conversationId}`,
     {
       method: "GET",
       headers: await getAuthHeaders(),
-    }
+    },
   );
 
   if (!response.ok) {
@@ -78,7 +90,7 @@ export async function getConversation(
 }
 
 export async function createConversation(
-  data: CreateConversationData
+  data: CreateConversationData,
 ): Promise<Conversation> {
   const response = await fetch(`${API_BASE_URL}/api/v1/conversations`, {
     method: "POST",

@@ -5,7 +5,11 @@ import { Eye, EyeOff, ArrowRight } from "lucide-react";
 
 interface AuthFormProps {
   mode: "login" | "register";
-  onSubmit?: (data: { email: string; password: string; name?: string }) => void | Promise<void>;
+  onSubmit?: (data: {
+    email: string;
+    password: string;
+    name?: string;
+  }) => void | Promise<void>;
 }
 
 export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
@@ -90,7 +94,7 @@ export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
               Full Name
             </label>
             <input
-              className="w-full px-6 py-4 rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant"
+              className="w-full text-black px-6 py-4 rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant"
               id="name"
               placeholder="John Doe"
               required
@@ -109,7 +113,7 @@ export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
             Email Address
           </label>
           <input
-            className="w-full px-6 py-4 rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant"
+            className="w-full text-black px-6 py-4 rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant"
             id="email"
             placeholder="name@company.com"
             required
@@ -138,7 +142,7 @@ export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
           </div>
           <div className="relative">
             <input
-              className="w-full px-6 py-4 rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant"
+              className="w-full text-black px-6 py-4 rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant"
               id="password"
               placeholder="••••••••"
               required

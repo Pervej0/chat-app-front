@@ -181,7 +181,7 @@ export default function ConversationView({
               <Paperclip className="w-5 h-5" />
             </button>
             <input
-              className="flex-1 bg-transparent border-none focus:ring-0 text-sm py-2 px-4"
+              className="flex-1 text-black bg-transparent border-none focus:ring-0 text-sm py-2 px-4"
               placeholder="Type a message..."
               type="text"
               value={messageInput}

@@ -23,10 +23,7 @@ import {
   Link2,
   FileText,
 } from "lucide-react";
-import {
-  getConversations,
-  type Conversation,
-} from "@/lib/api/conversations";
+import { getConversations, type Conversation } from "@/lib/api/conversations";
 import {
   getMessages,
   sendMessage,
@@ -51,7 +48,6 @@ export default function DashboardPage() {
   const router = useRouter();
   const { socket } = useSocket();
   const [searchQuery, setSearchQuery] = useState("");
-  const [messageInput, setMessageInput] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [selectedConversation, setSelectedConversation] =
@@ -88,17 +84,21 @@ export default function DashboardPage() {
         setIsLoadingMessages(true);
         const data = await getMessages(conversationId);
         setMessages(
-          data.map((msg: ApiMessage) => ({
-            id: msg.id,
-            sender: msg.senderId === user?.id ? "user" : "other",
-            text: msg.text,
-            time: new Date(msg.createdAt).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-            image: msg.image,
-            status: msg.status,
-          })),
+          data.map((msg) => {
+            // Backend returns sender as populated object { _id, name, email } not senderId
+            const senderId = (msg as unknown as { sender?: { _id: string } }).sender?._id || msg.senderId;
+            return {
+              id: msg.id,
+              sender: senderId === user?.id ? "user" : "other",
+              text: msg.text || (msg as unknown as { content?: string }).content || "",
+              time: new Date(msg.createdAt).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+              image: msg.image,
+              status: msg.status,
+            };
+          }),
         );
         await markAsRead(conversationId);
       } catch (error) {
@@ -117,16 +117,19 @@ export default function DashboardPage() {
     }
   }, [user, fetchConversations]);
 
+  // Authenticate socket when connected
   useEffect(() => {
-    if (socket && selectedConversation) {
+    if (socket && user?.id) {
+      socket.emit("authenticate", user.id);
+
       const handleNewMessage = (message: ApiMessage) => {
-        if (message.conversationId === selectedConversation.id) {
+        if (message.conversationId === selectedConversation?.id) {
           setMessages((prev) => [
             ...prev,
             {
               id: message.id,
               sender: message.senderId === user?.id ? "user" : "other",
-              text: message.text,
+              text: message.text || message.content,
               time: new Date(message.createdAt).toLocaleTimeString([], {
                 hour: "2-digit",
                 minute: "2-digit",
@@ -143,25 +146,33 @@ export default function DashboardPage() {
         socket.off("newMessage", handleNewMessage);
       };
     }
-  }, [socket, selectedConversation, user]);
+  }, [socket, user, selectedConversation?.id]);
 
   const handleSelectConversation = async (conversation: Conversation) => {
+    // Leave previous conversation room
+    if (socket && selectedConversation) {
+      socket.emit("leaveConversation", selectedConversation.id);
+    }
+
     console.log("Selected conversation:", conversation);
     console.log("Conversation ID:", conversation.id);
     setSelectedConversation(conversation);
+
+    // Join new conversation room
+    if (socket) {
+      socket.emit("joinConversation", conversation.id);
+    }
+
     await fetchMessages(conversation.id);
   };
 
-  const handleSendMessage = async () => {
-    if (!messageInput.trim() || !selectedConversation) return;
-
+  const handleSendMessage = async (text: string) => {
+    if (!text.trim() || !selectedConversation || !socket) return;
     try {
-      await sendMessage({
+      socket.emit("sendMessage", {
         conversationId: selectedConversation.id,
-        text: messageInput.trim(),
+        text: text.trim(),
       });
-      setMessageInput("");
-      await fetchMessages(selectedConversation.id);
     } catch (error) {
       console.error("Failed to send message:", error);
       toast.error("Failed to send message");

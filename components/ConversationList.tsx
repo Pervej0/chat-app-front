@@ -17,18 +17,18 @@ export default function ConversationList({
   onSelect,
 }: ConversationListProps) {
   const getOtherParticipantName = (conv: ConversationType) => {
-    const otherParticipants = conv.participants.filter(
+    const otherParticipants = conv.participants?.filter(
       (p) => p.id !== currentUserId,
     );
-    if (otherParticipants.length > 0) {
+    if (otherParticipants && otherParticipants.length > 0 && typeof otherParticipants[0].name === "string") {
       return otherParticipants[0].name;
     }
-    return conv.name;
+    return conv.name || "Unknown";
   };
 
   return (
     <div className="space-y-4">
-      {conversations.map((conv, id) => (
+      {conversations?.map((conv, id) => (
         <div
           key={id}
           onClick={() => onSelect(conv)}
@@ -55,7 +55,11 @@ export default function ConversationList({
                 />
               ) : (
                 <div className="w-14 h-14 rounded-full bg-secondary-container flex items-center justify-center text-secondary font-black text-xl">
-                  {conv.initials || conv.name?.charAt(0).toUpperCase()}
+                  {typeof conv.initials === "string" && conv.initials
+                    ? conv.initials
+                    : typeof conv.name === "string" && conv.name
+                      ? conv.name.charAt(0).toUpperCase()
+                      : "?"}
                 </div>
               )}
               {conv.isOnline && (
@@ -72,7 +76,7 @@ export default function ConversationList({
                 </span>
               </div>
               <p className="text-sm line-clamp-1 text-zinc-500">
-                {conv.lastMessage}
+                {typeof conv.lastMessage === "string" ? conv.lastMessage : "No messages yet"}
               </p>
             </div>
           </div>
