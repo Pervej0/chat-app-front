@@ -20,16 +20,10 @@ import {
   User,
   BellOff,
   Ban,
-  Link2,
   FileText,
 } from "lucide-react";
 import { getConversations, type Conversation } from "@/lib/api/conversations";
-import {
-  getMessages,
-  sendMessage,
-  markAsRead,
-  type Message as ApiMessage,
-} from "@/lib/api/messages";
+import { getMessages, markAsRead } from "@/lib/api/messages";
 import { useSocket } from "@/contexts/SocketContext";
 import ConversationList from "@/components/ConversationList";
 import ConversationView from "@/components/ConversationView";
@@ -41,6 +35,18 @@ interface DisplayMessage {
   time: string;
   image?: string;
   status?: "sent" | "delivered" | "read";
+}
+
+export interface ApiMessage {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  senderName: string;
+  text: string;
+  content: string;
+  image?: string;
+  createdAt: Date | string;
+  status: "sent" | "delivered" | "read";
 }
 
 export default function DashboardPage() {
@@ -86,11 +92,16 @@ export default function DashboardPage() {
         setMessages(
           data.map((msg) => {
             // Backend returns sender as populated object { _id, name, email } not senderId
-            const senderId = (msg as unknown as { sender?: { _id: string } }).sender?._id || msg.senderId;
+            const senderId =
+              (msg as unknown as { sender?: { _id: string } }).sender?._id ||
+              msg.senderId;
             return {
               id: msg.id,
               sender: senderId === user?.id ? "user" : "other",
-              text: msg.text || (msg as unknown as { content?: string }).content || "",
+              text:
+                msg.text ||
+                (msg as unknown as { content?: string }).content ||
+                "",
               time: new Date(msg.createdAt).toLocaleTimeString([], {
                 hour: "2-digit",
                 minute: "2-digit",
@@ -117,76 +128,85 @@ export default function DashboardPage() {
     }
   }, [user, fetchConversations]);
 
+  // Memoized new message handler - prevents recreation on each render
+  const handleNewMessage = useCallback(
+    (message: ApiMessage) => {
+      if (message.conversationId === selectedConversation?.id) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: message.id,
+            sender: message.senderId === user?.id ? "user" : "other",
+            text: message.text || message.content,
+            time: new Date(message.createdAt).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+            image: message.image,
+            status: message.status,
+          },
+        ]);
+      }
+    },
+    [selectedConversation?.id, user?.id],
+  );
+
   // Authenticate socket when connected
   useEffect(() => {
     if (socket && user?.id) {
       socket.emit("authenticate", user.id);
-
-      const handleNewMessage = (message: ApiMessage) => {
-        if (message.conversationId === selectedConversation?.id) {
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: message.id,
-              sender: message.senderId === user?.id ? "user" : "other",
-              text: message.text || message.content,
-              time: new Date(message.createdAt).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
-              image: message.image,
-              status: message.status,
-            },
-          ]);
-        }
-      };
-
       socket.on("newMessage", handleNewMessage);
       return () => {
         socket.off("newMessage", handleNewMessage);
       };
     }
-  }, [socket, user, selectedConversation?.id]);
+  }, [socket, user, handleNewMessage]);
 
-  const handleSelectConversation = async (conversation: Conversation) => {
-    // Leave previous conversation room
-    if (socket && selectedConversation) {
-      socket.emit("leaveConversation", selectedConversation.id);
-    }
+  const handleSelectConversation = useCallback(
+    async (conversation: Conversation) => {
+      // Leave previous conversation room
+      if (socket && selectedConversation) {
+        socket.emit("leaveConversation", selectedConversation.id);
+      }
 
-    console.log("Selected conversation:", conversation);
-    console.log("Conversation ID:", conversation.id);
-    setSelectedConversation(conversation);
+      console.log("Selected conversation:", conversation);
+      console.log("Conversation ID:", conversation.id);
+      setSelectedConversation(conversation);
 
-    // Join new conversation room
-    if (socket) {
-      socket.emit("joinConversation", conversation.id);
-    }
+      // Join new conversation room
+      if (socket) {
+        socket.emit("joinConversation", conversation.id);
+      }
 
-    await fetchMessages(conversation.id);
-  };
+      await fetchMessages(conversation.id);
+    },
+    [socket, selectedConversation, fetchMessages],
+  );
 
-  const handleSendMessage = async (text: string) => {
-    if (!text.trim() || !selectedConversation || !socket) return;
-    try {
-      socket.emit("sendMessage", {
-        conversationId: selectedConversation.id,
-        text: text.trim(),
-      });
-    } catch (error) {
-      console.error("Failed to send message:", error);
-      toast.error("Failed to send message");
-    }
-  };
+  const handleSendMessage = useCallback(
+    async (text: string) => {
+      if (!text.trim() || !selectedConversation || !socket) return;
+      try {
+        socket.emit("sendMessage", {
+          conversationId: selectedConversation.id,
+          text: text.trim(),
+        });
+      } catch (error) {
+        console.error("Failed to send message:", error);
+        toast.error("Failed to send message");
+      }
+    },
+    [selectedConversation, socket],
+  );
 
-  const handleLogout = () => {
-    toast.success("Logged out successfully");
+  const handleLogout = useCallback(() => {
     logout();
-  };
+    toast.success("Logged out successfully");
+  }, [logout]);
 
-  const handleNotification = () => {
+  const handleNotification = useCallback(() => {
     toast.success("Notifications opened");
-  };
+  }, []);
 
   if (isLoading || isLoadingConversations) {
     return (

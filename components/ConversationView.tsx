@@ -1,8 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
-import { toast } from "sonner";
+import { useState, useMemo, useCallback, memo } from "react";
 import {
   Phone,
   Video,
@@ -12,11 +11,6 @@ import {
   Paperclip,
 } from "lucide-react";
 import { type Conversation } from "@/lib/api/conversations";
-import {
-  type Message as ApiMessage,
-  sendMessage,
-  markAsRead,
-} from "@/lib/api/messages";
 
 interface DisplayMessage {
   id: string;
@@ -35,7 +29,23 @@ interface ConversationViewProps {
   isLoadingMessages?: boolean;
 }
 
-export default function ConversationView({
+// Extracted message style helper - avoids string concatenation on each render
+const getMessageStyles = (sender: "user" | "other") => {
+  const isUser = sender === "user";
+  return {
+    containerClass: `flex gap-4 max-w-[80%] ${isUser ? "ml-auto justify-end" : ""}`,
+    bubbleClass: `p-6 rounded-xl shadow-sm ${
+      isUser
+        ? "bg-primary text-on-primary rounded-br-sm"
+        : "bg-surface-container-high text-zinc-800 rounded-bl-sm"
+    }`,
+    timeClass: `text-[10px] mt-2 block ${
+      isUser ? "text-on-primary/60 text-right" : "text-zinc-400"
+    }`,
+  };
+};
+
+function ConversationViewInner({
   conversation,
   messages,
   currentUserId,
@@ -44,21 +54,32 @@ export default function ConversationView({
 }: ConversationViewProps) {
   const [messageInput, setMessageInput] = useState("");
 
-  const handleSend = async () => {
+  const handleSend = useCallback(async () => {
     if (!messageInput.trim()) return;
     await onSend(messageInput.trim());
     setMessageInput("");
-  };
+  }, [messageInput, onSend]);
 
-  const getParticipantName = (conv: Conversation, currentUserId?: string) => {
-    const otherParticipants = conv.participants.filter(
-      (p) => p.id !== currentUserId,
-    );
-    if (otherParticipants.length > 0) {
-      return otherParticipants.map((p) => p.name).join(", ");
-    }
-    return conv.name;
-  };
+  const getParticipantName = useCallback(
+    (conv: Conversation, userId?: string) => {
+      const otherParticipants = conv.participants.filter(
+        (p) => p.id !== userId,
+      );
+      if (otherParticipants.length > 0) {
+        return otherParticipants.map((p) => p.name).join(", ");
+      }
+      return conv.name;
+    },
+    [],
+  );
+
+  // Memoize message list to prevent unnecessary re-renders
+  const messageList = useMemo(() => {
+    return messages.map((msg) => {
+      const styles = getMessageStyles(msg.sender);
+      return { ...msg, styles };
+    });
+  }, [messages]);
 
   return (
     <section className="flex-1 flex flex-col relative">
@@ -124,13 +145,8 @@ export default function ConversationView({
             No messages yet
           </div>
         ) : (
-          messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex gap-4 max-w-[80%] ${
-                msg.sender === "user" ? "ml-auto justify-end" : ""
-              }`}
-            >
+          messageList.map((msg) => (
+            <div key={msg.id} className={msg.styles.containerClass}>
               {msg.sender === "other" && (
                 <Image
                   alt="User"
@@ -140,13 +156,7 @@ export default function ConversationView({
                   height={32}
                 />
               )}
-              <div
-                className={`p-6 rounded-xl shadow-sm ${
-                  msg.sender === "user"
-                    ? "bg-primary text-on-primary rounded-br-sm"
-                    : "bg-surface-container-high text-zinc-800 rounded-bl-sm"
-                }`}
-              >
+              <div className={msg.styles.bubbleClass}>
                 <p className="leading-relaxed">{msg.text}</p>
                 {msg.image && (
                   <Image
@@ -157,13 +167,7 @@ export default function ConversationView({
                     height={200}
                   />
                 )}
-                <span
-                  className={`text-[10px] mt-2 block ${
-                    msg.sender === "user"
-                      ? "text-on-primary/60 text-right"
-                      : "text-zinc-400"
-                  }`}
-                >
+                <span className={msg.styles.timeClass}>
                   {msg.time}
                   {msg.status === "read" && msg.sender === "user" && " · Read"}
                 </span>
@@ -206,3 +210,13 @@ export default function ConversationView({
     </section>
   );
 }
+
+// Memoize to prevent re-renders when parent state changes but data hasn't
+export default memo(ConversationViewInner, (prev, next) => {
+  return (
+    prev.conversation === next.conversation &&
+    prev.messages === next.messages &&
+    prev.isLoadingMessages === next.isLoadingMessages &&
+    prev.currentUserId === next.currentUserId
+  );
+});
