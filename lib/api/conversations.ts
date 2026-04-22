@@ -22,7 +22,12 @@ export interface Conversation {
 export interface ConversationResponse {
   _id?: string;
   id?: string;
-  [key: string]: unknown;
+  participants?: {
+    _id?: string;
+    id?: string;
+    name?: string;
+    avatar?: string;
+  }[];
 }
 
 export interface CreateConversationData {
