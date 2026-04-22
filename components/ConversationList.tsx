@@ -74,13 +74,13 @@ function ConversationListInner({
                   height={56}
                 />
               ) : (
-                <div className="w-14 h-14 rounded-full bg-secondary-container flex items-center justify-center text-secondary font-black text-xl">
-                  {typeof conv.initials === "string" && conv.initials
-                    ? conv.initials
-                    : typeof conv.name === "string" && conv.name
-                      ? conv.name.charAt(0).toUpperCase()
-                      : "?"}
-                </div>
+                <Image
+                  alt={conv.name}
+                  className="w-14 h-14 rounded-full object-cover grayscale group-hover:grayscale-0 transition-all"
+                  src="https://i.ibb.co.com/SJQMSqC/profile.png"
+                  width={36}
+                  height={36}
+                />
               )}
               {conv.isOnline && (
                 <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-4 border-surface-container-low rounded-full" />

@@ -47,9 +47,13 @@ function UserRow({
             height={48}
           />
         ) : (
-          <div className="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-secondary font-black text-lg">
-            {user.name.charAt(0).toUpperCase()}
-          </div>
+          <Image
+            alt={user.name}
+            className="w-12 h-12 rounded-full object-cover"
+            src="https://i.ibb.co.com/SJQMSqC/profile.png"
+            width={38}
+            height={38}
+          />
         )}
       </div>
       <div className="flex-1 min-w-0">

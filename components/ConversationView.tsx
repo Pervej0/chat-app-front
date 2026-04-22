@@ -220,7 +220,7 @@ function ConversationViewInner({
                     <Image
                       alt="User"
                       className="w-8 h-8 rounded-full object-cover self-end"
-                      src="/placeholder-avatar.jpg"
+                      src="https://i.ibb.co.com/SJQMSqC/profile.png"
                       width={32}
                       height={32}
                     />
@@ -256,7 +256,7 @@ function ConversationViewInner({
                   <Image
                     alt="User"
                     className="w-8 h-8 rounded-full object-cover self-end"
-                    src="/placeholder-avatar.jpg"
+                    src="https://i.ibb.co.com/SJQMSqC/profile.png"
                     width={32}
                     height={32}
                   />

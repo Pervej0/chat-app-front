@@ -61,7 +61,8 @@ export default function DashboardPage() {
     useState<Conversation | null>(null);
   const [isLoadingConversations, setIsLoadingConversations] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
-  const [isNewConversationModalOpen, setIsNewConversationModalOpen] = useState(false);
+  const [isNewConversationModalOpen, setIsNewConversationModalOpen] =
+    useState(false);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -301,9 +302,13 @@ export default function DashboardPage() {
               height={40}
             />
           ) : (
-            <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-on-primary font-bold">
-              {user?.name?.charAt(0).toUpperCase() || "U"}
-            </div>
+            <Image
+              alt={user.name}
+              className="w-10 h-10 rounded-full object-cover ring-2 ring-primary/10"
+              src="https://i.ibb.co.com/SJQMSqC/profile.png"
+              width={30}
+              height={30}
+            />
           )}
         </div>
       </header>
