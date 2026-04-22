@@ -62,6 +62,7 @@ function ConversationListInner({
           {conv.unreadCount > 0 && (
             <div className="absolute top-0 left-0 w-1 h-full bg-primary" />
           )}
+
           <div className="flex gap-4">
             <div className="relative">
               {conv.avatar ? (

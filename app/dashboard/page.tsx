@@ -27,6 +27,7 @@ import { getMessages, markAsRead } from "@/lib/api/messages";
 import { useSocket } from "@/contexts/SocketContext";
 import ConversationList from "@/components/ConversationList";
 import ConversationView from "@/components/ConversationView";
+import NewConversationModal from "@/components/NewConversationModal";
 
 interface DisplayMessage {
   id: string;
@@ -60,6 +61,7 @@ export default function DashboardPage() {
     useState<Conversation | null>(null);
   const [isLoadingConversations, setIsLoadingConversations] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+  const [isNewConversationModalOpen, setIsNewConversationModalOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -181,6 +183,19 @@ export default function DashboardPage() {
       await fetchMessages(conversation.id);
     },
     [socket, selectedConversation, fetchMessages],
+  );
+
+  const handleConversationCreated = useCallback(
+    async (conversationId: string) => {
+      // Refresh conversations list
+      await fetchConversations();
+      // Find and select the new conversation
+      const newConv = conversations.find((c) => c.id === conversationId);
+      if (newConv) {
+        await handleSelectConversation(newConv);
+      }
+    },
+    [fetchConversations, handleSelectConversation, conversations],
   );
 
   const handleSendMessage = useCallback(
@@ -314,7 +329,10 @@ export default function DashboardPage() {
                 </p>
               </div>
             </div>
-            <button className="w-full bg-primary text-on-primary py-3 px-4 rounded-xl flex items-center justify-center gap-2 font-bold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]">
+            <button
+              onClick={() => setIsNewConversationModalOpen(true)}
+              className="w-full bg-primary text-on-primary py-3 px-4 rounded-xl flex items-center justify-center gap-2 font-bold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+            >
               <PlusCircle className="w-5 h-5" />
               New Message
             </button>
@@ -470,6 +488,13 @@ export default function DashboardPage() {
           </section>
         </main>
       </div>
+
+      {/* New Conversation Modal */}
+      <NewConversationModal
+        isOpen={isNewConversationModalOpen}
+        onClose={() => setIsNewConversationModalOpen(false)}
+        onConversationCreated={handleConversationCreated}
+      />
     </div>
   );
 }

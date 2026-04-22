@@ -31,7 +31,7 @@ export interface ConversationResponse {
 }
 
 export interface CreateConversationData {
-  participantIds: string[];
+  participants: string[];
   name?: string;
   isGroup?: boolean;
 }
@@ -99,8 +99,8 @@ export async function createConversation(
 ): Promise<Conversation> {
   const response = await fetch(`${API_BASE_URL}/api/v1/conversations`, {
     method: "POST",
-    headers: await getAuthHeaders(),
     body: JSON.stringify(data),
+    headers: await getAuthHeaders(),
   });
 
   if (!response.ok) {
