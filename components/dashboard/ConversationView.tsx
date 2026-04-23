@@ -1,17 +1,16 @@
-"use client";
-
+import { type Conversation as ConversationType } from "@/lib/types";
+import { memo, useCallback, useMemo, useRef, useEffect, useState } from "react";
 import Image from "next/image";
-import { useState, useMemo, useCallback, memo, useRef, useEffect } from "react";
-import {
-  Phone,
-  Video,
-  MoreVertical,
-  Smile,
-  Send,
-  Paperclip,
-} from "lucide-react";
-import { type Conversation } from "@/lib/api/conversations";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { getConversationDisplayName } from "@/lib/dashboard/utils";
+import {
+  MoreVertical,
+  Paperclip,
+  Phone,
+  Send,
+  Smile,
+  Video,
+} from "lucide-react";
 import ConversationAvatar from "./ConversationAvatar";
 
 interface DisplayMessage {
@@ -25,7 +24,7 @@ interface DisplayMessage {
 }
 
 interface ConversationViewProps {
-  conversation: Conversation | null;
+  conversation: ConversationType | null;
   messages: DisplayMessage[];
   currentUserId?: string;
   onSend: (text: string) => Promise<void>;
@@ -50,65 +49,6 @@ const getMessageClasses = (sender: "user" | "other") => {
   };
 };
 
-// Get participant name for non-group chats
-const getOtherParticipantName = (
-  conversation: Conversation,
-  currentUserId?: string,
-): string => {
-  const otherParticipants = conversation.participants.filter(
-    (p) => p.id !== currentUserId,
-  );
-  if (otherParticipants.length > 0) {
-    return otherParticipants.map((p) => p.name).join(", ");
-  }
-  return conversation.name || "Unknown";
-};
-
-// Get first names of participants for group display
-const getGroupDisplayNames = (
-  conversation: Conversation,
-  currentUserId?: string,
-): string => {
-  const others = conversation.participants?.filter((p) => p.id !== currentUserId) || [];
-  const names = others.map((p) => p.name?.split(" ")[0] || p.name || "Unknown");
-
-  if (names.length === 0) return conversation.name || "Group";
-  if (names.length <= 2) return names.join(", ");
-
-  const display = names.slice(0, 2).join(", ");
-  const remaining = names.length - 2;
-  return `${display} +${remaining}`;
-};
-
-// Get conversation display name based on group or individual
-const getConversationDisplayName = (
-  conversation: Conversation,
-  currentUserId?: string,
-): string => {
-  if (conversation.isGroup) {
-    return getGroupDisplayNames(conversation, currentUserId);
-  }
-  return getOtherParticipantName(conversation, currentUserId);
-};
-
-// Memoized sub-components for static buttons
-const IconButton = memo(function IconButton({
-  children,
-  onClick,
-}: {
-  children: React.ReactNode;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors"
-    >
-      {children}
-    </button>
-  );
-});
-
 function ConversationViewInner({
   conversation,
   messages,
@@ -132,7 +72,7 @@ function ConversationViewInner({
       classes: getMessageClasses(msg.sender),
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages.length]); // Only re-compute when count changes
+  }, [messages.length]);
 
   // Reverse messages for display - newest at bottom, oldest at top
   const reversedMessageList = useMemo(() => {
@@ -160,42 +100,50 @@ function ConversationViewInner({
       {/* Chat Header */}
       <div className="h-20 flex items-center justify-between px-10 bg-white/40 backdrop-blur-md">
         {conversation ? (
-          <div className="flex items-center gap-4">
-            <ConversationAvatar
-              conv={conversation}
-              currentUserId={currentUserId}
-              size="md"
-            />
-            <div>
-              <h2 className="font-bold text-zinc-900">
-                {getConversationDisplayName(conversation, currentUserId)}
-              </h2>
-              <p className="text-xs text-zinc-500 flex items-center gap-1">
-                {conversation.isOnline && (
-                  <>
-                    <span className="w-1.5 h-1.5 bg-green-500 rounded-full" />
-                    Online now
-                  </>
-                )}
-              </p>
+          <>
+            <div className="flex items-center gap-4">
+              <ConversationAvatar
+                conv={conversation}
+                currentUserId={currentUserId}
+                size="md"
+              />
+              <div>
+                <h2 className="font-bold text-zinc-900">
+                  {getConversationDisplayName(conversation, currentUserId)}
+                </h2>
+                <p className="text-xs text-zinc-500 flex items-center gap-1">
+                  {conversation.isOnline && (
+                    <>
+                      <span className="w-1.5 h-1.5 bg-green-500 rounded-full" />
+                      Online now
+                    </>
+                  )}
+                </p>
+              </div>
             </div>
-          </div>
+            <div className="flex items-center gap-4">
+              <button
+                className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors"
+                onClick={() => {}}
+              >
+                <Phone className="w-5 h-5 text-zinc-600" />
+              </button>
+              <button
+                className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors"
+                onClick={() => {}}
+              >
+                <Video className="w-5 h-5 text-zinc-600" />
+              </button>
+              <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors">
+                <MoreVertical className="w-5 h-5 text-zinc-600" />
+              </button>
+            </div>
+          </>
         ) : (
           <div>
             <h2 className="font-bold text-zinc-900">Select a conversation</h2>
           </div>
         )}
-        <div className="flex items-center gap-4">
-          <IconButton>
-            <Phone className="w-5 h-5 text-zinc-600" />
-          </IconButton>
-          <IconButton>
-            <Video className="w-5 h-5 text-zinc-600" />
-          </IconButton>
-          <IconButton>
-            <MoreVertical className="w-5 h-5 text-zinc-600" />
-          </IconButton>
-        </div>
       </div>
 
       {/* Messages */}
@@ -244,11 +192,11 @@ function ConversationViewInner({
                       height={32}
                     />
                   )}
-                    <div className="relative group">
-                      <span className={`absolute -top-5 left-4 text-[10px] text-zinc-500 transition-opacity bg-zinc-100 px-2 py-0.5 rounded whitespace-nowrap ${conversation?.isGroup && msg.sender === "other" ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
-                        {msg.senderName}
-                      </span>
-                      <div className={msg.classes.bubble}>
+                  <div className="relative group">
+                    <span className="absolute -top-5 left-4 text-[10px] text-zinc-500 opacity-0 group-hover:opacity-100 transition-opacity bg-zinc-100 px-2 py-0.5 rounded whitespace-nowrap">
+                      {msg.senderName}
+                    </span>
+                    <div className={msg.classes.bubble}>
                       <p className="leading-relaxed">{msg.text}</p>
                       {msg.image && (
                         <Image
@@ -286,7 +234,7 @@ function ConversationViewInner({
                   />
                 )}
                 <div className="relative group">
-                  <span className={`absolute -top-5 left-4 text-[10px] text-zinc-500 transition-opacity bg-zinc-100 px-2 py-0.5 rounded whitespace-nowrap ${conversation?.isGroup && msg.sender === "other" ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
+                  <span className="absolute -top-5 left-4 text-[10px] text-zinc-500 opacity-0 group-hover:opacity-100 transition-opacity bg-zinc-100 px-2 py-0.5 rounded whitespace-nowrap">
                     {msg.senderName}
                   </span>
                   <div className={msg.classes.bubble}>
@@ -318,9 +266,9 @@ function ConversationViewInner({
       {conversation && (
         <div className="p-8">
           <div className="bg-surface-container-lowest p-2 rounded-full shadow-sm flex items-center gap-2 group focus-within:ring-2 focus-within:ring-primary/20 transition-all">
-            <IconButton>
+            <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors">
               <Paperclip className="w-5 h-5" />
-            </IconButton>
+            </button>
             <input
               className="flex-1 text-black bg-transparent border-none focus:ring-0 text-sm py-2 px-4"
               placeholder="Type a message..."
@@ -330,9 +278,9 @@ function ConversationViewInner({
               onKeyDown={(e) => e.key === "Enter" && handleSend()}
             />
             <div className="flex gap-2">
-              <IconButton>
+              <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors">
                 <Smile className="w-5 h-5" />
-              </IconButton>
+              </button>
               <button
                 onClick={handleSend}
                 disabled={!messageInput.trim()}

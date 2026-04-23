@@ -1,8 +1,8 @@
-"use client";
-
+import { type Conversation as ConversationType } from "@/lib/types";
 import { memo, useCallback } from "react";
-import { type Conversation as ConversationType } from "@/lib/api/conversations";
-import ConversationAvatar from "./ConversationAvatar";
+
+import ConversationAvatar from "@/components/dashboard/ConversationAvatar";
+import { getConversationDisplayName } from "@/lib/dashboard/utils";
 
 interface ConversationListProps {
   conversations: ConversationType[];
@@ -17,51 +17,6 @@ const useSelectHandler = (onSelect: (conv: ConversationType) => void) => {
     (conv: ConversationType) => () => onSelect(conv),
     [onSelect],
   );
-};
-
-// Get other participant name for non-group chats
-const getOtherParticipantName = (
-  conv: ConversationType,
-  currentUserId?: string,
-): string => {
-  const otherParticipants = conv.participants?.filter(
-    (p) => p.id !== currentUserId,
-  );
-  if (
-    otherParticipants &&
-    otherParticipants.length > 0 &&
-    typeof otherParticipants[0].name === "string"
-  ) {
-    return otherParticipants[0].name;
-  }
-  return conv.name || "Unknown";
-};
-
-// Get first names of participants for group display
-const getGroupDisplayNames = (
-  conv: ConversationType,
-  currentUserId?: string,
-): string => {
-  const others = conv.participants?.filter((p) => p.id !== currentUserId) || [];
-  const names = others.map((p) => p.name?.split(" ")[0] || p.name || "Unknown");
-
-  if (names.length === 0) return conv.name || "Group";
-  if (names.length <= 2) return names.join(", ");
-
-  const display = names.slice(0, 2).join(", ");
-  const remaining = names.length - 2;
-  return `${display} +${remaining}`;
-};
-
-// Get conversation display name based on group or individual
-const getConversationDisplayName = (
-  conv: ConversationType,
-  currentUserId?: string,
-): string => {
-  if (conv.isGroup) {
-    return getGroupDisplayNames(conv, currentUserId);
-  }
-  return getOtherParticipantName(conv, currentUserId);
 };
 
 function ConversationListInner({

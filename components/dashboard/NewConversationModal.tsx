@@ -1,11 +1,10 @@
-"use client";
-
 import { useState, useMemo, memo } from "react";
 import Image from "next/image";
 import { Search, X, MessageSquare } from "lucide-react";
 import { useFilteredUsers } from "@/contexts/UsersContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { createConversation } from "@/lib/api/conversations";
+import { toast } from "sonner";
 
 interface NewConversationModalProps {
   isOpen: boolean;
@@ -51,8 +50,8 @@ function UserRow({
             alt={user.name}
             className="w-12 h-12 rounded-full object-cover"
             src="https://i.ibb.co.com/SJQMSqC/profile.png"
-            width={38}
-            height={38}
+            width={48}
+            height={48}
           />
         )}
       </div>
@@ -135,6 +134,7 @@ export default function NewConversationModal({
       onClose();
     } catch (err) {
       console.error("Failed to create conversation:", err);
+      toast.error("Failed to create conversation");
     } finally {
       setIsCreating(false);
     }
@@ -224,10 +224,10 @@ export default function NewConversationModal({
             {isCreating
               ? "Creating..."
               : selectedUserIds.size === 0
-                ? "Select a user"
-                : selectedUserIds.size === 1
-                  ? "Start Chat"
-                  : `Start Group (${selectedUserIds.size})`}
+              ? "Select a user"
+              : selectedUserIds.size === 1
+              ? "Start Chat"
+              : `Start Group (${selectedUserIds.size})`}
           </button>
         </div>
       </div>

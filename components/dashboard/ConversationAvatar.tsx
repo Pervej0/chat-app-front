@@ -42,7 +42,6 @@ const AvatarImage = memo(function AvatarImage({
   );
 });
 
-// Shows group member avatars in a stacked layout
 function GroupAvatars({
   participants,
   size,
@@ -95,11 +94,10 @@ function GroupAvatars({
   );
 }
 
-// Extracts participant names for display
 function getParticipantNames(
   conv: ConversationType,
   currentUserId?: string,
-): { names: string[]; isGroup: boolean } {
+) {
   if (!conv.isGroup) {
     const otherParticipants = conv.participants?.filter(
       (p) => p.id !== currentUserId,
@@ -137,7 +135,7 @@ const ConversationAvatar = memo(function ConversationAvatar({
           className={`${sizeKey.container} rounded-full bg-secondary-container flex items-center justify-center overflow-hidden`}
         >
           <span className="text-sm font-black text-secondary">
-            {names[0]?.charAt(0)?.toUpperCase() || "U"}
+            {names[0]?.charAt(0).toUpperCase() || "U"}
           </span>
         </div>
       )}
