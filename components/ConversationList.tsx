@@ -1,8 +1,8 @@
 "use client";
 
 import { memo, useCallback } from "react";
-import Image from "next/image";
 import { type Conversation as ConversationType } from "@/lib/api/conversations";
+import ConversationAvatar from "./ConversationAvatar";
 
 interface ConversationListProps {
   conversations: ConversationType[];
@@ -19,7 +19,7 @@ const useSelectHandler = (onSelect: (conv: ConversationType) => void) => {
   );
 };
 
-// Helper to get other participant name - extracted outside component to avoid recreation
+// Get other participant name for non-group chats
 const getOtherParticipantName = (
   conv: ConversationType,
   currentUserId?: string,
@@ -35,6 +35,33 @@ const getOtherParticipantName = (
     return otherParticipants[0].name;
   }
   return conv.name || "Unknown";
+};
+
+// Get first names of participants for group display
+const getGroupDisplayNames = (
+  conv: ConversationType,
+  currentUserId?: string,
+): string => {
+  const others = conv.participants?.filter((p) => p.id !== currentUserId) || [];
+  const names = others.map((p) => p.name?.split(" ")[0] || p.name || "Unknown");
+
+  if (names.length === 0) return conv.name || "Group";
+  if (names.length <= 2) return names.join(", ");
+
+  const display = names.slice(0, 2).join(", ");
+  const remaining = names.length - 2;
+  return `${display} +${remaining}`;
+};
+
+// Get conversation display name based on group or individual
+const getConversationDisplayName = (
+  conv: ConversationType,
+  currentUserId?: string,
+): string => {
+  if (conv.isGroup) {
+    return getGroupDisplayNames(conv, currentUserId);
+  }
+  return getOtherParticipantName(conv, currentUserId);
 };
 
 function ConversationListInner({
@@ -64,34 +91,15 @@ function ConversationListInner({
           )}
 
           <div className="flex gap-4">
-            <div className="relative">
-              {conv.avatar ? (
-                <Image
-                  alt={conv.name}
-                  className="w-14 h-14 rounded-full object-cover grayscale group-hover:grayscale-0 transition-all"
-                  src={conv.avatar}
-                  width={56}
-                  height={56}
-                />
-              ) : (
-                <Image
-                  alt={conv.name}
-                  className="w-14 h-14 rounded-full object-cover grayscale group-hover:grayscale-0 transition-all"
-                  src="https://i.ibb.co.com/SJQMSqC/profile.png"
-                  width={36}
-                  height={36}
-                />
-              )}
-              {conv.isOnline && (
-                <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-4 border-surface-container-low rounded-full" />
-              )}
-            </div>
+            <ConversationAvatar
+              conv={conv}
+              currentUserId={currentUserId}
+              size="md"
+            />
             <div className="flex-1">
               <div className="flex justify-between items-start mb-1">
                 <h4 className="font-bold text-zinc-900">
-                  {conv.isGroup
-                    ? conv.name
-                    : getOtherParticipantName(conv, currentUserId)}
+                  {getConversationDisplayName(conv, currentUserId)}
                 </h4>
                 <span className="text-xs text-zinc-400">
                   {conv.lastMessageTime}

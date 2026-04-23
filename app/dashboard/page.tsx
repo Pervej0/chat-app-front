@@ -32,6 +32,7 @@ import NewConversationModal from "@/components/NewConversationModal";
 interface DisplayMessage {
   id: string;
   sender: "user" | "other";
+  senderName?: string;
   text: string;
   time: string;
   image?: string;
@@ -101,6 +102,9 @@ export default function DashboardPage() {
             return {
               id: msg.id,
               sender: senderId === user?.id ? "user" : "other",
+              senderName:
+                (msg as unknown as { sender?: { name?: string } }).sender?.name ||
+                "",
               text:
                 msg.text ||
                 (msg as unknown as { content?: string }).content ||
@@ -140,6 +144,8 @@ export default function DashboardPage() {
           {
             id: message.id,
             sender: message.senderId === user?.id ? "user" : "other",
+            senderName:
+              message.senderId === user?.id ? user?.name : message.senderName,
             text: message.text || message.content,
             time: new Date(message.createdAt).toLocaleTimeString([], {
               hour: "2-digit",
@@ -151,7 +157,7 @@ export default function DashboardPage() {
         ]);
       }
     },
-    [selectedConversation?.id, user?.id],
+    [selectedConversation?.id, user?.id, user?.name],
   );
 
   // Authenticate socket when connected
@@ -251,12 +257,12 @@ export default function DashboardPage() {
             >
               Dashboard
             </a>
-            <a
-              className="text-primary font-bold border-b-2 border-primary pb-1"
-              href="#"
-            >
-              Messages
-            </a>
+              <a
+                className="text-primary font-bold border-b-2 border-primary pb-1"
+                href="/groups"
+              >
+                Groups
+              </a>
             <a
               className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200"
               href="#"

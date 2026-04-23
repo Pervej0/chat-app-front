@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { type Conversation } from "@/lib/api/conversations";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import ConversationAvatar from "./ConversationAvatar";
 
 interface DisplayMessage {
   id: string;
@@ -20,6 +21,7 @@ interface DisplayMessage {
   time: string;
   image?: string;
   status?: "sent" | "delivered" | "read";
+  senderName?: string;
 }
 
 interface ConversationViewProps {
@@ -36,16 +38,57 @@ const getMessageClasses = (sender: "user" | "other") => {
     return {
       container: "flex gap-4 max-w-[80%] ml-auto justify-end",
       bubble:
-        "p-6 rounded-xl shadow-sm bg-primary text-on-primary rounded-br-sm",
+        "px-4 py-2 rounded-xl shadow-sm bg-primary text-on-primary rounded-br-sm",
       time: "text-[10px] mt-2 block text-on-primary/60 text-right",
     };
   }
   return {
     container: "flex gap-4 max-w-[80%]",
     bubble:
-      "p-6 rounded-xl shadow-sm bg-surface-container-high text-zinc-800 rounded-bl-sm",
+      "px-4 py-2 rounded-xl shadow-sm bg-surface-container-high text-zinc-800 rounded-bl-sm",
     time: "text-[10px] mt-2 block text-zinc-400",
   };
+};
+
+// Get participant name for non-group chats
+const getOtherParticipantName = (
+  conversation: Conversation,
+  currentUserId?: string,
+): string => {
+  const otherParticipants = conversation.participants.filter(
+    (p) => p.id !== currentUserId,
+  );
+  if (otherParticipants.length > 0) {
+    return otherParticipants.map((p) => p.name).join(", ");
+  }
+  return conversation.name || "Unknown";
+};
+
+// Get first names of participants for group display
+const getGroupDisplayNames = (
+  conversation: Conversation,
+  currentUserId?: string,
+): string => {
+  const others = conversation.participants?.filter((p) => p.id !== currentUserId) || [];
+  const names = others.map((p) => p.name?.split(" ")[0] || p.name || "Unknown");
+
+  if (names.length === 0) return conversation.name || "Group";
+  if (names.length <= 2) return names.join(", ");
+
+  const display = names.slice(0, 2).join(", ");
+  const remaining = names.length - 2;
+  return `${display} +${remaining}`;
+};
+
+// Get conversation display name based on group or individual
+const getConversationDisplayName = (
+  conversation: Conversation,
+  currentUserId?: string,
+): string => {
+  if (conversation.isGroup) {
+    return getGroupDisplayNames(conversation, currentUserId);
+  }
+  return getOtherParticipantName(conversation, currentUserId);
 };
 
 // Memoized sub-components for static buttons
@@ -76,18 +119,6 @@ function ConversationViewInner({
   const [messageInput, setMessageInput] = useState("");
   const messagesContainerRef = useRef<HTMLDivElement>(null);
 
-  // Memoize participant name derivation
-  const participantName = useMemo(() => {
-    if (!conversation) return "";
-    const otherParticipants = conversation.participants.filter(
-      (p) => p.id !== currentUserId,
-    );
-    if (otherParticipants.length > 0) {
-      return otherParticipants.map((p) => p.name).join(", ");
-    }
-    return conversation.name;
-  }, [conversation, currentUserId]);
-
   const handleSend = useCallback(async () => {
     if (!messageInput.trim()) return;
     await onSend(messageInput.trim());
@@ -103,30 +134,26 @@ function ConversationViewInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length]); // Only re-compute when count changes
 
-  // Virtualizer for performance with large lists
+  // Reverse messages for display - newest at bottom, oldest at top
+  const reversedMessageList = useMemo(() => {
+    return [...messageList].reverse();
+  }, [messageList]);
+
+  // Virtualizer for performance with large lists (use reversed list for correct scroll position)
   const virtualizer = useVirtualizer({
-    count: messageList.length,
+    count: reversedMessageList.length,
     getScrollElement: () => messagesContainerRef.current,
     estimateSize: () => 120,
     overscan: 5,
   });
 
-  // Scroll to bottom when new messages arrive
+  // Scroll to bottom when new messages arrive (for reversed layout)
   useEffect(() => {
-    if (messageList.length > 0 && messagesContainerRef.current) {
+    if (reversedMessageList.length > 0 && messagesContainerRef.current) {
       messagesContainerRef.current.scrollTop =
         messagesContainerRef.current.scrollHeight;
     }
-  }, [messageList.length]);
-
-  // Deep comparison for memo - compare message IDs instead of reference
-  const areMessagesEqual = (prev: DisplayMessage[], next: DisplayMessage[]) => {
-    if (prev.length !== next.length) return false;
-    for (let i = 0; i < prev.length; i++) {
-      if (prev[i].id !== next[i].id) return false;
-    }
-    return true;
-  };
+  }, [reversedMessageList.length]);
 
   return (
     <section className="flex-1 flex flex-col relative">
@@ -134,22 +161,14 @@ function ConversationViewInner({
       <div className="h-20 flex items-center justify-between px-10 bg-white/40 backdrop-blur-md">
         {conversation ? (
           <div className="flex items-center gap-4">
-            {conversation.avatar ? (
-              <Image
-                alt={conversation.name}
-                className="w-10 h-10 rounded-full object-cover"
-                src={conversation.avatar}
-                width={40}
-                height={40}
-              />
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-secondary font-black">
-                {conversation.initials || conversation.name?.charAt(0)}
-              </div>
-            )}
+            <ConversationAvatar
+              conv={conversation}
+              currentUserId={currentUserId}
+              size="md"
+            />
             <div>
               <h2 className="font-bold text-zinc-900">
-                {conversation.isGroup ? conversation.name : participantName}
+                {getConversationDisplayName(conversation, currentUserId)}
               </h2>
               <p className="text-xs text-zinc-500 flex items-center gap-1">
                 {conversation.isOnline && (
@@ -192,7 +211,7 @@ function ConversationViewInner({
           <div className="flex items-center justify-center h-full text-zinc-400">
             No messages yet
           </div>
-        ) : messageList.length > 50 ? (
+        ) : reversedMessageList.length > 50 ? (
           // Use virtualization for large lists
           <div
             style={{
@@ -202,7 +221,7 @@ function ConversationViewInner({
             }}
           >
             {virtualizer.getVirtualItems().map((virtualRow) => {
-              const msg = messageList[virtualRow.index];
+              const msg = reversedMessageList[virtualRow.index];
               return (
                 <div
                   key={msg.id}
@@ -225,6 +244,51 @@ function ConversationViewInner({
                       height={32}
                     />
                   )}
+                    <div className="relative group">
+                      <span className={`absolute -top-5 left-4 text-[10px] text-zinc-500 transition-opacity bg-zinc-100 px-2 py-0.5 rounded whitespace-nowrap ${conversation?.isGroup && msg.sender === "other" ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
+                        {msg.senderName}
+                      </span>
+                      <div className={msg.classes.bubble}>
+                      <p className="leading-relaxed">{msg.text}</p>
+                      {msg.image && (
+                        <Image
+                          alt="Attachment"
+                          className="w-full rounded-lg mt-4"
+                          src={msg.image}
+                          width={400}
+                          height={200}
+                        />
+                      )}
+                      <span className={msg.classes.time}>
+                        {msg.time}
+                        {msg.status === "read" &&
+                          msg.sender === "user" &&
+                          " · Read"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          // Regular rendering for small lists
+          <div className="space-y-8 gap-4 flex flex-col-reverse">
+            {reversedMessageList.map((msg) => (
+              <div key={msg.id} className={msg.classes.container}>
+                {msg.sender === "other" && (
+                  <Image
+                    alt="User"
+                    className="w-8 h-8 rounded-full object-cover self-end"
+                    src="https://i.ibb.co.com/SJQMSqC/profile.png"
+                    width={32}
+                    height={32}
+                  />
+                )}
+                <div className="relative group">
+                  <span className={`absolute -top-5 left-4 text-[10px] text-zinc-500 transition-opacity bg-zinc-100 px-2 py-0.5 rounded whitespace-nowrap ${conversation?.isGroup && msg.sender === "other" ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
+                    {msg.senderName}
+                  </span>
                   <div className={msg.classes.bubble}>
                     <p className="leading-relaxed">{msg.text}</p>
                     {msg.image && (
@@ -243,41 +307,6 @@ function ConversationViewInner({
                         " · Read"}
                     </span>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          // Regular rendering for small lists
-          <div className="space-y-8">
-            {messageList.map((msg) => (
-              <div key={msg.id} className={msg.classes.container}>
-                {msg.sender === "other" && (
-                  <Image
-                    alt="User"
-                    className="w-8 h-8 rounded-full object-cover self-end"
-                    src="https://i.ibb.co.com/SJQMSqC/profile.png"
-                    width={32}
-                    height={32}
-                  />
-                )}
-                <div className={msg.classes.bubble}>
-                  <p className="leading-relaxed">{msg.text}</p>
-                  {msg.image && (
-                    <Image
-                      alt="Attachment"
-                      className="w-full rounded-lg mt-4"
-                      src={msg.image}
-                      width={400}
-                      height={200}
-                    />
-                  )}
-                  <span className={msg.classes.time}>
-                    {msg.time}
-                    {msg.status === "read" &&
-                      msg.sender === "user" &&
-                      " · Read"}
-                  </span>
                 </div>
               </div>
             ))}
