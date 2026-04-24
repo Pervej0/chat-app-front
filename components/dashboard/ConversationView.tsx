@@ -156,7 +156,7 @@ function ConversationViewInner({
             <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
           </div>
         ) : messages.length === 0 ? (
-          <div className="flex items-center justify-center h-full text-zinc-400">
+          <div className="flex w-[400px] items-center justify-center h-full text-zinc-400">
             No messages yet
           </div>
         ) : reversedMessageList.length > 50 ? (
