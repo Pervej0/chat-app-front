@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { toast } from "sonner";
+import { toast, Toaster } from "sonner";
 import AuthForm from "@/components/AuthForm";
 import Image from "next/image";
 import { useAuth } from "@/contexts/AuthContext";
@@ -11,16 +11,19 @@ export default function LoginPage() {
   const { login, user, isLoading } = useAuth();
   const router = useRouter();
 
-  useEffect(() => {
-    if (!isLoading && user) {
-      router.push("/dashboard");
-    }
-  }, [user, isLoading, router]);
+  // useEffect(() => {
+  //   if (isLoading) return;
+  //   console.log(user);
+  //   if (user?.id) {
+  //     router.replace("/dashboard");
+  //   }
+  // }, [user, isLoading, router]);
 
   const handleLogin = async (data: { email: string; password: string }) => {
     try {
       await login(data.email, data.password);
       toast.success("Welcome back!");
+      router.replace("/dashboard");
     } catch (error) {
       toast.error("Login failed. Please check your credentials.");
       throw error;
@@ -35,7 +38,7 @@ export default function LoginPage() {
         <div className="absolute bottom-[-5%] right-[-5%] w-[30%] h-[40%] bg-secondary/5 blur-[100px] rounded-full" />
       </div>
 
-      <main className="w-full max-w-[1100px] flex bg-surface-container-lowest rounded-xl editorial-shadow overflow-hidden min-h-[700px]">
+      <main className="w-full max-w-275 mx-auto flex bg-surface-container-lowest rounded-xl editorial-shadow overflow-hidden min-h-[700px]">
         {/* Left Side: Editorial Image & Messaging */}
         <section className="hidden lg:flex flex-1 relative bg-surface-container-low overflow-hidden">
           <div className="absolute inset-0 z-0">

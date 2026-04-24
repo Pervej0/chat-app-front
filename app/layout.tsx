@@ -2,10 +2,13 @@ import { type Metadata } from "next";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SocketProvider } from "@/contexts/SocketContext";
 import { UsersProvider } from "@/contexts/UsersContext";
+import "@/app/globals.css";
+import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
   title: "Kinetic | Messaging at the speed of thought",
-  description: "Join the conversation with Kinetic - modern chat for teams and individuals.",
+  description:
+    "Join the conversation with Kinetic - modern chat for teams and individuals.",
 };
 
 export default function RootLayout({
@@ -14,11 +17,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <Toaster position="top-right" richColors closeButton />
+
         <AuthProvider>
           <UsersProvider>
-            <SocketProvider>
-              {children}
-            </SocketProvider>
+            <SocketProvider>{children}</SocketProvider>
           </UsersProvider>
         </AuthProvider>
       </body>

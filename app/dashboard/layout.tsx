@@ -3,7 +3,6 @@ import { SocketProvider } from "@/contexts/SocketContext";
 import { UsersProvider } from "@/contexts/UsersContext";
 import { TabProvider } from "@/contexts/TabContext";
 import { Toaster } from "sonner";
-import "@/app/globals.css";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 

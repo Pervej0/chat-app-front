@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useMemo, useCallback, useEffect, useState } from "react";
@@ -11,6 +12,7 @@ import ConversationView from "@/components/dashboard/ConversationView";
 import { TABS } from "@/lib/dashboard/constants";
 import DashboardLayout from "./layout";
 import NewConversationModal from "@/components/dashboard/NewConversationModal";
+import UserProfilePanel from "@/components/dashboard/UserProfilePanel";
 
 interface DisplayMessage {
   id: string;
@@ -185,15 +187,6 @@ export default function DashboardPage() {
     [selectedConversation, socket],
   );
 
-  const handleLogout = useCallback(() => {
-    logout();
-    toast.success("Logged out successfully");
-  }, [logout]);
-
-  const handleNotification = useCallback(() => {
-    toast.success("Notifications opened");
-  }, []);
-
   if (isLoading || isLoadingConversations) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -209,75 +202,6 @@ export default function DashboardPage() {
   return (
     <DashboardLayout>
       {/* Top Navigation Bar */}
-      {/* <header className="fixed top-0 w-full z-50 h-16 px-8 flex justify-between items-center bg-white/60 backdrop-blur-xl shadow-sm">
-        <div className="flex items-center gap-12">
-          <span className="text-2xl font-black tracking-tighter text-primary">
-            Kinetic
-          </span>
-          <nav className="hidden md:flex gap-8 items-center">
-            <a
-              className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200"
-              href="/dashboard"
-            >
-              Dashboard
-            </a>
-            <a
-              className="text-primary font-bold border-b-2 border-primary pb-1"
-              href="/groups"
-            >
-              Groups
-            </a>
-            <a
-              className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200"
-              href="/dashboard"
-            >
-              Contacts
-            </a>
-            <a
-              className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200"
-              href="/dashboard"
-            >
-              Archive
-            </a>
-          </nav>
-        </div>
-        <div className="flex items-center gap-6">
-          <div className="relative hidden lg:block">
-            <input
-              className="bg-zinc-100/50 border-none rounded-full py-2 pl-10 pr-4 w-64 text-sm focus:ring-2 focus:ring-primary/20 transition-all"
-              placeholder="Search interactions..."
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-          <div className="flex gap-4">
-            <button
-              onClick={handleNotification}
-              className="w-10 h-10 flex items-center justify-center hover:bg-zinc-100 transition-colors duration-200 rounded-full"
-            >
-              <span className="sr-only">Notifications</span>
-            </button>
-            <button className="w-10 h-10 flex items-center justify-center hover:bg-zinc-100 transition-colors duration-200 rounded-full">
-              <span className="sr-only">Settings</span>
-            </button>
-          </div>
-          {user?.avatar ? (
-            <img
-              alt={user.name}
-              className="w-10 h-10 rounded-full object-cover ring-2 ring-primary/10"
-              src={user.avatar}
-              width={40}
-              height={40}
-            />
-          ) : (
-            <div className="w-10 h-10 rounded-full bg-secondary-container ring-2 ring-primary/10 flex items-center justify-center text-secondary font-black">
-              {user?.name?.charAt(0).toUpperCase() || "U"}
-            </div>
-          )}
-        </div>
-      </header> */}
-
       <div className="flex h-screen pt-16">
         {/* Side Navigation Bar */}
         <aside className="fixed left-0 top-0 pt-16 h-screen w-72 bg-zinc-50 flex flex-col gap-2 p-4 border-r border-zinc-200">
@@ -364,6 +288,8 @@ export default function DashboardPage() {
             isLoadingMessages={isLoadingMessages}
           />
         </main>
+
+        <UserProfilePanel />
       </div>
 
       {/* New Conversation Modal */}

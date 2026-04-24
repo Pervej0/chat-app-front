@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRefreshToken(storedRefreshToken);
 
         const profileData = await fetchProfile(storedAccessToken);
-        if (profileData) {
+        if (profileData && storedAccessToken) {
           setUser(profileData);
         } else {
           const storedUser = localStorage.getItem("user");
@@ -94,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(JSON.parse(storedUser));
           }
 
+          // Handle Refresh Token
           if (storedRefreshToken) {
             const refreshResponse = await fetch(
               `${API_BASE_URL}/api/v1/auth/refresh`,
@@ -126,6 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               localStorage.removeItem("user");
               setAccessToken(null);
               setRefreshToken(null);
+              setUser(null);
             }
           } else {
             localStorage.removeItem("accessToken");
@@ -145,6 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, password: string) => {
     const response = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
     });
@@ -267,13 +270,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
+    setIsLoading(true);
     setUser(null);
-    setAccessToken(null);
-    setRefreshToken(null);
+    setAccessToken(null); // ✅ REQUIRED
+    setRefreshToken(null); // ✅ REQUIRED
+
     localStorage.removeItem("accessToken");
     localStorage.removeItem("refreshToken");
     localStorage.removeItem("user");
-    router.push("/login");
+
+    setIsLoading(false);
+    router.replace("/login"); // keep this
   };
 
   return (
