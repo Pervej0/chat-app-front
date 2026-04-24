@@ -37,10 +37,10 @@ export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
       </div>
 
       {/* Social Logins */}
-      <div className="grid grid-cols-2 gap-4 mb-8">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-6 sm:mb-8">
         <button
           type="button"
-          className="flex items-center justify-center gap-3 py-3 px-4 rounded-full bg-surface-container-low text-on-surface font-semibold hover:bg-surface-container-high transition-all active:scale-95"
+          className="flex items-center justify-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 rounded-full bg-surface-container-low text-on-surface font-semibold hover:bg-surface-container-high transition-all active:scale-95 text-sm sm:text-base"
         >
           <svg className="w-5 h-5" viewBox="0 0 24 24">
             <path
@@ -64,9 +64,9 @@ export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
         </button>
         <button
           type="button"
-          className="flex items-center justify-center gap-3 py-3 px-4 rounded-full bg-surface-container-low text-on-surface font-semibold hover:bg-surface-container-high transition-all active:scale-95"
+          className="flex items-center justify-center gap-2 sm:gap-3 py-3 px-3 sm:px-4 rounded-full bg-surface-container-low text-on-surface font-semibold hover:bg-surface-container-high transition-all active:scale-95 text-sm sm:text-base"
         >
-          <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+          <svg className="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="currentColor">
             <path d="M17.05 20.28c-.96.95-2.04 1.44-3.23 1.44-1.22 0-2.31-.48-3.26-1.44-.94-.95-1.42-2.04-1.42-3.27 0-1.22.48-2.32 1.44-3.28.95-.95 2.03-1.42 3.25-1.42 1.23 0 2.31.47 3.25 1.42.96.96 1.44 2.06 1.44 3.28 0 1.23-.48 2.32-1.47 3.27zm-2.86-13.88c-.62 0-1.12-.22-1.5-.66-.38-.44-.57-.99-.57-1.63 0-.66.22-1.22.65-1.66.44-.44 1.01-.66 1.68-.66.63 0 1.15.22 1.54.67.39.45.58 1.01.58 1.68 0 .64-.22 1.19-.66 1.63-.44.44-1.02.63-1.72.63z" />
           </svg>
           <span className="text-sm">Apple</span>
@@ -74,7 +74,7 @@ export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
       </div>
 
       {/* Divider */}
-      <div className="relative flex items-center justify-center mb-8">
+      <div className="relative flex items-center justify-center mb-6 sm:mb-8">
         <div className="absolute inset-0 flex items-center">
           <div className="w-full border-t border-surface-container-high" />
         </div>
@@ -84,7 +84,7 @@ export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
         {mode === "register" && (
           <div className="space-y-1.5">
             <label
@@ -94,7 +94,7 @@ export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
               Full Name
             </label>
             <input
-              className="w-full text-black px-6 py-4 rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant"
+              className="w-full text-black px-4 sm:px-6 py-3 sm:py-4 rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant text-sm sm:text-base"
               id="name"
               placeholder="John Doe"
               required
@@ -113,7 +113,7 @@ export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
             Email Address
           </label>
           <input
-            className="w-full text-black px-6 py-4 rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant"
+            className="w-full text-black px-4 sm:px-6 py-3 sm:py-4 rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant text-sm sm:text-base"
             id="email"
             placeholder="name@company.com"
             required
@@ -142,7 +142,7 @@ export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
           </div>
           <div className="relative">
             <input
-              className="w-full text-black px-6 py-4 rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant"
+              className="w-full text-black px-4 sm:px-6 py-3 sm:py-4 rounded-xl bg-surface-container-low border-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container-lowest transition-all placeholder:text-outline-variant text-sm sm:text-base"
               id="password"
               placeholder="••••••••"
               required
@@ -152,13 +152,13 @@ export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
             />
             <button
               type="button"
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface transition-colors"
+              className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface transition-colors"
               onClick={() => setShowPassword(!showPassword)}
             >
               {showPassword ? (
-                <EyeOff className="w-5 h-5" />
+                <EyeOff className="w-4 h-4 sm:w-5 sm:h-5" />
               ) : (
-                <Eye className="w-5 h-5" />
+                <Eye className="w-4 h-4 sm:w-5 sm:h-5" />
               )}
             </button>
           </div>
@@ -181,7 +181,7 @@ export default function AuthForm({ mode, onSubmit }: AuthFormProps) {
         )}
 
         <button
-          className="w-full bg-primary text-on-primary font-bold text-lg py-5 rounded-full hover:bg-primary-dim transition-all active:scale-[0.98] shadow-lg shadow-primary/20 mt-4 flex items-center justify-center gap-2"
+          className="w-full bg-primary text-on-primary font-bold text-base sm:text-lg py-4 sm:py-5 rounded-full hover:bg-primary-dim transition-all active:scale-[0.98] shadow-lg shadow-primary/20 mt-4 flex items-center justify-center gap-2"
           type="submit"
         >
           {mode === "login" ? "Sign In" : "Create Account"}
