@@ -4,7 +4,7 @@ export function getConversationDisplayName(
   conv: ConversationType,
   currentUserId?: string,
 ): string {
-  if (conv.isGroup) {
+  if (conv.participants?.length > 2) {
     return getGroupDisplayNames(conv, currentUserId);
   }
   return getOtherParticipantName(conv, currentUserId);
@@ -32,12 +32,12 @@ function getGroupDisplayNames(
   currentUserId?: string,
 ): string {
   const others = conv.participants?.filter((p) => p.id !== currentUserId) || [];
-  const names = others.map((p) => p.name?.split(" ")[0] || p.name || "Unknown");
+  const names = others.map((p) => p.name || "Unknown");
 
   if (names.length === 0) return conv.name || "Group";
   if (names.length <= 2) return names.join(", ");
 
   const display = names.slice(0, 2).join(", ");
   const remaining = names.length - 2;
-  return `${display} +${remaining}`;
+  return `${display}, +${remaining} others`;
 }

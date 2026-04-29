@@ -26,7 +26,7 @@ function ConversationListInner({
   onSelect,
 }: ConversationListProps) {
   const handleSelect = useSelectHandler(onSelect);
-
+  console.log("Group", conversations);
   return (
     <div className="space-y-4">
       {conversations?.map((conv) => (
