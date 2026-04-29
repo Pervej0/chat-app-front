@@ -67,7 +67,9 @@ export default function LoginPage() {
                 <p className="text-xs lg:text-sm font-semibold uppercase tracking-widest opacity-70">
                   Editorial Daily
                 </p>
-                <p className="font-bold text-sm lg:text-base">Curating connections that matter.</p>
+                <p className="font-bold text-sm lg:text-base">
+                  Curating connections that matter.
+                </p>
               </div>
             </div>
           </div>
@@ -78,7 +80,7 @@ export default function LoginPage() {
       </main>
 
       <Toaster />
-      
+
       {/* Footer Links */}
       <footer className="fixed bottom-4 sm:bottom-8 left-0 w-full flex justify-center gap-4 sm:gap-8 text-on-surface-variant/50 text-xs uppercase tracking-widest pointer-events-none">
         <span className="pointer-events-auto hover:text-on-surface cursor-pointer transition-colors">

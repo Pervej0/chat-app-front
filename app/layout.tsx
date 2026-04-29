@@ -4,10 +4,13 @@ import { SocketProvider } from "@/contexts/SocketContext";
 import { UsersProvider } from "@/contexts/UsersContext";
 import "@/app/globals.css";
 import { Toaster } from "sonner";
-import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
+import { Inter } from "next/font/google";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
+});
 
 export const metadata: Metadata = {
   title: "Kinetic | Messaging at the speed of thought",
@@ -19,7 +22,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
+    <html lang="en" className={cn("font-sans", inter.variable)}>
       <body>
         <Toaster position="top-right" richColors closeButton />
 
