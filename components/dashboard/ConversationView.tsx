@@ -264,7 +264,7 @@ function ConversationViewInner({
 
       {/* Input */}
       {conversation && (
-        <div className="p-8">
+        <div className="p-5 border-4 bg-red-500/20">
           <div className="bg-surface-container-lowest p-2 rounded-full shadow-sm flex items-center gap-2 group focus-within:ring-2 focus-within:ring-primary/20 transition-all">
             <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors">
               <Paperclip className="w-5 h-5" />

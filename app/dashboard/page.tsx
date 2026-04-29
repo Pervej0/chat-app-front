@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useMemo, useCallback, useEffect, useState } from "react";
@@ -13,6 +12,8 @@ import { TABS } from "@/lib/dashboard/constants";
 import DashboardLayout from "./layout";
 import NewConversationModal from "@/components/dashboard/NewConversationModal";
 import UserProfilePanel from "@/components/dashboard/UserProfilePanel";
+import MobileNav from "@/components/dashboard/MobileNav";
+import { ArrowLeft, Menu } from "lucide-react";
 
 interface DisplayMessage {
   id: string;
@@ -24,77 +25,87 @@ interface DisplayMessage {
   senderName?: string;
 }
 
+type MobileView = "list" | "chat";
+
 export default function DashboardPage() {
-  const { user, logout, isLoading } = useAuth();
+  const { user, isLoading } = useAuth();
   const router = useRouter();
   const { socket } = useSocket();
+
   const [searchQuery, setSearchQuery] = useState("");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [selectedConversation, setSelectedConversation] =
     useState<Conversation | null>(null);
+
   const [isLoadingConversations, setIsLoadingConversations] = useState(true);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
+
   const [isNewConversationModalOpen, setIsNewConversationModalOpen] =
     useState(false);
   const [tab, setTab] = useState("all");
 
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [mobileView, setMobileView] = useState<MobileView>("list");
+
+  // 🔐 Auth redirect
   useEffect(() => {
     if (!isLoading && !user) {
       router.push("/login");
     }
   }, [user, isLoading, router]);
 
+  // 📥 Fetch conversations
   const fetchConversations = useCallback(async () => {
     try {
       setIsLoadingConversations(true);
       const data = await getConversations();
       setConversations(data);
-    } catch (error) {
-      console.error("Failed to fetch conversations:", error);
+    } catch {
       toast.error("Failed to load conversations");
     } finally {
       setIsLoadingConversations(false);
     }
   }, []);
 
+  useEffect(() => {
+    if (user) fetchConversations();
+  }, [user, fetchConversations]);
+
+  // 🔍 Filter conversations
   const filteredConversations = useMemo(() => {
     return conversations.filter((c) => {
       const matchesTab = TABS.find((t) => t.key === tab)?.filter(c) ?? true;
       const matchesSearch =
-        (c?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          c?.participants?.some((p) =>
-            p?.name?.toLowerCase().includes(searchQuery.toLowerCase()),
-          )) ??
-        false;
+        c?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        c?.participants?.some((p) =>
+          p?.name?.toLowerCase().includes(searchQuery.toLowerCase()),
+        );
+
       return matchesTab && matchesSearch;
     });
   }, [conversations, searchQuery, tab]);
 
-  useEffect(() => {
-    if (user) {
-      fetchConversations();
-    }
-  }, [user, fetchConversations]);
-
+  // 📩 Fetch messages
   const fetchMessages = useCallback(
     async (conversationId: string) => {
       try {
         setIsLoadingMessages(true);
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/api/v1/messages/conversation/${conversationId}`,
+
+        const res = await fetch(
+          `${
+            process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
+          }/api/v1/messages/conversation/${conversationId}`,
           {
-            method: "GET",
             headers: {
-              "Content-Type": "application/json",
               Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
             },
           },
         );
 
-        if (!response.ok) throw new Error("Failed to fetch messages");
+        if (!res.ok) throw new Error();
 
-        const json = await response.json();
+        const json = await res.json();
         const data = json.data || json;
 
         setMessages(
@@ -104,7 +115,7 @@ export default function DashboardPage() {
             senderName:
               msg.sender?.name ||
               (msg.sender?._id === user?.id ? user?.name : "Unknown"),
-            text: msg.text || msg.content || "",
+            text: msg.text || msg.content,
             time: new Date(msg.createdAt).toLocaleTimeString([], {
               hour: "2-digit",
               minute: "2-digit",
@@ -113,8 +124,7 @@ export default function DashboardPage() {
             status: msg.status,
           })),
         );
-      } catch (error) {
-        console.error("Failed to fetch messages:", error);
+      } catch {
         toast.error("Failed to load messages");
       } finally {
         setIsLoadingMessages(false);
@@ -123,70 +133,79 @@ export default function DashboardPage() {
     [user?.id, user?.name],
   );
 
+  // ⚡ Real-time message handler
   const handleNewMessage = useCallback(
     (message: any) => {
-      if (message.conversationId === selectedConversation?.id) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: message.id,
-            sender: message.senderId === user?.id ? "user" : "other",
-            senderName:
-              message.senderId === user?.id ? user?.name : message.senderName,
-            text: message.text || message.content,
-            time: new Date(message.createdAt).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-            image: message.image,
-            status: message.status,
-          },
-        ]);
-      }
+      if (message.conversationId !== selectedConversation?.id) return;
+
+      const isOwn = message.senderId === user?.id;
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: message.id,
+          sender: isOwn ? "user" : "other",
+          senderName: isOwn ? user?.name : message.senderName,
+          text: message.text || message.content,
+          time: new Date(message.createdAt).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          image: message.image,
+          status: message.status,
+        },
+      ]);
     },
     [selectedConversation?.id, user?.id, user?.name],
   );
 
+  // 🔌 Socket connection
   useEffect(() => {
-    if (socket && user?.id) {
-      socket.emit("authenticate", user.id);
-      socket.on("newMessage", handleNewMessage);
-      return () => {
-        socket.off("newMessage", handleNewMessage);
-      };
-    }
+    if (!socket || !user?.id) return;
+
+    socket.emit("authenticate", user.id);
+    socket.on("newMessage", handleNewMessage);
+
+    return () => socket.off("newMessage", handleNewMessage);
   }, [socket, user, handleNewMessage]);
 
+  // 🟢 Select conversation
   const handleSelectConversation = useCallback(
-    async (conversation: Conversation) => {
+    async (conv: Conversation) => {
       if (socket && selectedConversation) {
         socket.emit("leaveConversation", selectedConversation.id);
       }
-      setSelectedConversation(conversation);
-      if (socket) {
-        socket.emit("joinConversation", conversation.id);
-      }
-      await fetchMessages(conversation.id);
+
+      setSelectedConversation(conv);
+      setMobileView("chat"); // Switch view immediately
+      socket?.emit("joinConversation", conv.id);
+
+      await fetchMessages(conv.id);
     },
     [socket, selectedConversation, fetchMessages],
   );
 
+  // 📤 Send message
   const handleSendMessage = useCallback(
-    async (text: string) => {
+    (text: string) => {
       if (!text.trim() || !selectedConversation || !socket) return;
-      try {
-        socket.emit("sendMessage", {
-          conversationId: selectedConversation.id,
-          text: text.trim(),
-        });
-      } catch (error) {
-        console.error("Failed to send message:", error);
-        toast.error("Failed to send message");
-      }
+
+      socket.emit("sendMessage", {
+        conversationId: selectedConversation.id,
+        text: text.trim(),
+      });
     },
     [selectedConversation, socket],
   );
 
+  // 🔙 Mobile back to list
+  const handleBackToList = useCallback(() => {
+    setMobileView("list");
+    socket?.emit("leaveConversation", selectedConversation?.id);
+    setSelectedConversation(null);
+  }, [socket, selectedConversation]);
+
+  // ⏳ Loading state
   if (isLoading || isLoadingConversations) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -195,16 +214,89 @@ export default function DashboardPage() {
     );
   }
 
-  if (!user) {
-    return null;
-  }
+  if (!user) return null;
 
   return (
     <DashboardLayout>
-      {/* Top Navigation Bar */}
-      <div className="flex h-screen pt-16">
-        {/* Side Navigation Bar */}
-        <aside className="fixed left-0 top-0 pt-16 h-screen w-72 bg-zinc-50 flex flex-col gap-2 p-4 border-r border-zinc-200">
+      {/* Mobile Navigation Drawer */}
+      <MobileNav
+        isOpen={isMobileNavOpen}
+        onClose={() => setIsMobileNavOpen(false)}
+      />
+
+      {/* 📱 Mobile Header */}
+      <header className="lg:hidden fixed top-0 z-40 h-16 w-full px-4 flex items-center justify-between bg-white/60 backdrop-blur-xl shadow-sm border-b border-b-zinc-200">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsMobileNavOpen(true)}
+            className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-zinc-100 transition-colors"
+            aria-label="Open navigation menu"
+          >
+            <Menu className="w-6 h-6 text-zinc-700" />
+          </button>
+          <span className="text-xl font-black tracking-tighter text-primary">
+            Kinetic
+          </span>
+        </div>
+        <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors">
+          <span className="sr-only">Notifications</span>
+        </button>
+      </header>
+
+      {/* 🖥️ Desktop/Sidebar Header */}
+      <header className="hidden lg:flex fixed top-0 z-30 h-16 w-full px-8 items-center justify-between bg-white/60 backdrop-blur-xl shadow-sm border-b border-b-zinc-200">
+        <div className="flex items-center gap-12">
+          <span className="text-2xl font-black tracking-tighter text-primary">
+            Kinetic
+          </span>
+          <nav className="flex gap-8 items-center">
+            <a
+              className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200"
+              href="/dashboard"
+            >
+              Dashboard
+            </a>
+            <a
+              className="text-primary font-bold border-b-2 border-primary pb-1"
+              href="/groups"
+            >
+              Groups
+            </a>
+            <a
+              className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200"
+              href="/dashboard"
+            >
+              Contacts
+            </a>
+            <a
+              className="text-zinc-500 font-medium hover:text-primary transition-colors duration-200"
+              href="/dashboard"
+            >
+              Archive
+            </a>
+          </nav>
+        </div>
+        <div className="flex items-center gap-6">
+          {/* <div className="relative">
+            <input
+              className="bg-zinc-100/50 border-none rounded-full py-2 pl-10 pr-4 w-64 text-sm focus:ring-2 focus:ring-primary/20 transition-all"
+              placeholder="Search interactions..."
+              type="text"
+            />
+          </div> */}
+          <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors duration-200">
+            <span className="sr-only">Notifications</span>
+          </button>
+          <button className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-zinc-100 transition-colors duration-200">
+            <span className="sr-only">Settings</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Content Area */}
+      <div className="flex h-screen">
+        {/* 🖥️ Desktop Sidebar */}
+        <aside className="hidden lg:flex fixed left-0 top-16 h-[calc(100vh-4rem)] w-72 bg-zinc-50 flex flex-col gap-2 p-4 border-r border-zinc-200 z-20">
           <div className="px-2 py-6 flex flex-col gap-4">
             <div className="flex items-center gap-3 px-2">
               <div className="w-10 h-10 rounded-lg bg-secondary-container flex items-center justify-center text-secondary font-black text-lg">
@@ -231,15 +323,18 @@ export default function DashboardPage() {
             {TABS.map((t) => (
               <a
                 key={t.key}
-                className={`flex items-center gap-3 p-3 ${t.key === tab ? "bg-primary text-white" : "text-zinc-600 hover:bg-zinc-100"} rounded-xl transition-all duration-200 hover:translate-x-1`}
+                className={`flex items-center gap-3 p-3 ${
+                  t.key === tab
+                    ? "bg-primary text-white"
+                    : "text-zinc-600 hover:bg-zinc-100"
+                } rounded-xl transition-all duration-200 hover:translate-x-1`}
                 href="#"
                 onClick={(e) => {
                   e.preventDefault();
                   setTab(t.key);
                 }}
               >
-                {<t.icon className="w-5 h-5" />}
-                {/* {t.icon} */}
+                <t.icon className="w-5 h-5" />
                 <span>{t.label}</span>
               </a>
             ))}
@@ -256,37 +351,104 @@ export default function DashboardPage() {
         </aside>
 
         {/* Main Content Area */}
-        <main className="ml-72 flex-1 flex bg-surface overflow-hidden">
-          {/* Chat List Sidebar */}
-          <section className="w-[400px] bg-surface-container-low flex flex-col border-r border-transparent h-full">
-            <div className="p-8">
-              <h1 className="text-4xl font-extrabold tracking-tighter text-on-surface mb-2">
-                {TABS.find((t) => t.key === tab)?.label}
-              </h1>
-              <div className="flex gap-2 mb-6">
-                <span className="bg-primary px-3 py-1 rounded-full text-[10px] font-black uppercase text-on-primary tracking-widest">
-                  {filteredConversations.length} Active
-                </span>
-              </div>
-            </div>
-            <div className="flex-1 overflow-y-auto custom-scrollbar px-4 pb-8">
-              <ConversationList
-                conversations={filteredConversations}
-                selectedId={selectedConversation?.id}
-                currentUserId={user?.id}
-                onSelect={handleSelectConversation}
-              />
-            </div>
-          </section>
+        <main className="flex-1 flex bg-surface overflow-hidden pt-16 lg:ml-72">
+          {/* 📱 Mobile View: List or Chat */}
+          <div className="lg:hidden flex-1 flex flex-col">
+            {/* Mobile: Conversation List */}
+            {mobileView === "list" && (
+              <section className="flex-1 flex flex-col h-full bg-surface-container-low">
+                <div className="p-6">
+                  <h1 className="text-3xl font-extrabold tracking-tighter text-on-surface mb-2">
+                    {TABS.find((t) => t.key === tab)?.label}
+                  </h1>
+                  <div className="flex gap-2 mb-4">
+                    <span className="bg-primary px-3 py-1 rounded-full text-[10px] font-black uppercase text-on-primary tracking-widest">
+                      {filteredConversations.length} Active
+                    </span>
+                  </div>
+                </div>
+                <div className="flex-1 overflow-y-auto custom-scrollbar px-4 pb-8">
+                  <ConversationList
+                    conversations={filteredConversations}
+                    selectedId={selectedConversation?.id}
+                    currentUserId={user?.id}
+                    onSelect={handleSelectConversation}
+                  />
+                </div>
+              </section>
+            )}
 
-          {/* Chat Detail */}
-          <ConversationView
-            conversation={selectedConversation}
-            messages={messages}
-            currentUserId={user?.id}
-            onSend={handleSendMessage}
-            isLoadingMessages={isLoadingMessages}
-          />
+            {/* Mobile: Chat View */}
+            {mobileView === "chat" && (
+              <div className="flex-1 flex flex-col h-full">
+                {/* Mobile chat header with back button */}
+                <div className="h-16 flex items-center px-4 bg-white/40 backdrop-blur-md border-b border-zinc-200">
+                  <button
+                    onClick={handleBackToList}
+                    className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-zinc-100 transition-colors mr-2"
+                    aria-label="Back to conversations"
+                  >
+                    <ArrowLeft className="w-5 h-5 text-zinc-700" />
+                  </button>
+                  {selectedConversation && (
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-secondary font-black">
+                        {selectedConversation.name?.charAt(0).toUpperCase() ||
+                          "?"}
+                      </div>
+                      <div>
+                        <h2 className="font-bold text-zinc-900">
+                          {selectedConversation.name || "Conversation"}
+                        </h2>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                {/* Chat content */}
+                <div className="flex-1 min-h-0 flex">
+                  <ConversationView
+                    conversation={selectedConversation}
+                    messages={messages}
+                    currentUserId={user?.id}
+                    onSend={handleSendMessage}
+                    isLoadingMessages={isLoadingMessages}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 🖥️ Desktop: Split view */}
+          <div className="hidden lg:flex flex-1">
+            <section className="w-[400px] bg-surface-container-low flex flex-col border-r border-transparent h-full">
+              <div className="p-8">
+                <h1 className="text-4xl font-extrabold tracking-tighter text-on-surface mb-2">
+                  {TABS.find((t) => t.key === tab)?.label}
+                </h1>
+                <div className="flex gap-2 mb-6">
+                  <span className="bg-primary px-3 py-1 rounded-full text-[10px] font-black uppercase text-on-primary tracking-widest">
+                    {filteredConversations.length} Active
+                  </span>
+                </div>
+              </div>
+              <div className="flex-1 overflow-y-auto custom-scrollbar px-4 pb-8">
+                <ConversationList
+                  conversations={filteredConversations}
+                  selectedId={selectedConversation?.id}
+                  currentUserId={user?.id}
+                  onSelect={handleSelectConversation}
+                />
+              </div>
+            </section>
+
+            <ConversationView
+              conversation={selectedConversation}
+              messages={messages}
+              currentUserId={user?.id}
+              onSend={handleSendMessage}
+              isLoadingMessages={isLoadingMessages}
+            />
+          </div>
         </main>
 
         <UserProfilePanel />

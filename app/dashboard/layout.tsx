@@ -3,8 +3,6 @@ import { SocketProvider } from "@/contexts/SocketContext";
 import { UsersProvider } from "@/contexts/UsersContext";
 import { TabProvider } from "@/contexts/TabContext";
 import { Toaster } from "sonner";
-import DashboardHeader from "@/components/dashboard/DashboardHeader";
-import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 
 export default function DashboardLayout({
   children,
@@ -16,15 +14,7 @@ export default function DashboardLayout({
           <UsersProvider>
             <SocketProvider>
               <TabProvider>
-                <div className="flex flex-col">
-                  <DashboardHeader />
-                  <main className="flex h-screen">
-                    <DashboardSidebar />
-                    <section className="flex-1 flex bg-surface overflow-hidden">
-                      {children}
-                    </section>
-                  </main>
-                </div>
+                {children}
               </TabProvider>
             </SocketProvider>
           </UsersProvider>

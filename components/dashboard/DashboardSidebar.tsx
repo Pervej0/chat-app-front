@@ -19,7 +19,7 @@ export default function DashboardSidebar() {
   };
 
   return (
-    <aside className="fixed left-0 top-0 pt-16 h-screen w-72 bg-zinc-50 flex flex-col gap-2 p-4 border-r border-zinc-200">
+    <aside className="hidden lg:flex fixed left-0 top-0 pt-16 h-screen w-72 bg-zinc-50 flex flex-col gap-2 p-4 border-r border-zinc-200">
       <div className="px-2 py-6 flex flex-col gap-4">
         <div className="flex items-center gap-3 px-2">
           <div className="w-10 h-10 rounded-lg bg-secondary-container flex items-center justify-center text-secondary font-black text-lg">
