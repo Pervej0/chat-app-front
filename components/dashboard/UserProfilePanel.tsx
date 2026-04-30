@@ -8,7 +8,7 @@ import { X, Settings, User, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function UserProfilePanel() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
@@ -38,7 +38,7 @@ export default function UserProfilePanel() {
       {/* Panel - responsive slide-in from right on mobile */}
       <aside
         className={`
-          fixed right-0 top-16 z-50 h-[calc(100vh-4rem)]
+          fixed right-0 z-50 h-[calc(100vh-4rem)]
           w-80 bg-surface-container-lowest flex flex-col
           border-l border-surface-container shadow-xl
           transition-transform duration-300 ease-in-out
@@ -56,7 +56,7 @@ export default function UserProfilePanel() {
         </button>
 
         {/* User Header */}
-        <div className="p-6 border-b border-surface-container">
+        <div className="p-6 border-b mt-20 border-surface-container">
           <div className="flex items-center gap-4">
             <div className="relative">
               {user.avatar ? (
@@ -117,19 +117,6 @@ export default function UserProfilePanel() {
         </div>
 
         {/* Logout Button at Bottom */}
-        <div className="p-6 border-t border-surface-container">
-          <Button
-            variant="destructive"
-            className="w-full justify-between"
-            onClick={() => {
-              setIsOpen(false);
-              logout();
-            }}
-          >
-            <span>Logout</span>
-            <LogOut className="w-4 h-4" />
-          </Button>
-        </div>
       </aside>
     </>
   );
